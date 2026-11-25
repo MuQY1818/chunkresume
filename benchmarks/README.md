@@ -44,6 +44,12 @@ seeds of Table I. π0.5 draws the noise of query `i` of episode `seed` from a
 generator seeded with `seed * 1000003 + i`, so every method sees the same chunk
 at the same query.
 
+Simulation and seeding are deterministic, but GPU inference is not bit-exact
+across hardware, drivers or library versions, and can even differ in the last
+float32 bit between processes on the same GPU. Such a difference grows in closed
+loop, so single episodes can end differently from ours. Success counts over 50
+seeds should agree within the paired intervals that `summarize.py` reports.
+
 ## Table I
 
 One command per cell; repeat for the five tasks `carry_pot transfer_gate
