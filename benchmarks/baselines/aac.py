@@ -49,15 +49,21 @@ def aac_horizon(samples: np.ndarray, chunk: np.ndarray, alpha: float) -> int:
 class AAC(AdaptiveHorizon):
     def __init__(self, arms, policy, n: int, alpha: float, z_scale: float = 1.0):
         self.policy, self.n, self.alpha, self.z_scale = policy, int(n), float(alpha), float(z_scale)
+        self._samples = None
         super().__init__(arms)
+
+    def sample(self, policy):
+        """pi0.5: ``n`` chunks from one noise draw; the first is executed."""
+        from ..pi05_sampler import sample
+
+        samples = sample(policy, policy.noise(self.n))
+        self._samples = samples.detach().float().cpu().numpy()
+        return samples[:1]
 
     def horizons(self, chunk):
         if self.policy.kind == "act":
-            samples, executed = self.policy.latent_samples(self.n, self.z_scale), chunk
+            samples = self.policy.latent_samples(self.n, self.z_scale)
         else:
-            samples = self.policy.noise_samples(self.n)
-            executed = samples[0]
-        return {
-            name: aac_horizon(samples[:, :, cols], np.asarray(executed, dtype=np.float64)[:, cols], self.alpha)
-            for name, cols in self.arms.items()
-        }
+            samples = self._samples
+        samples, chunk = np.asarray(samples, dtype=np.float64), np.asarray(chunk, dtype=np.float64)
+        return {name: aac_horizon(samples[:, :, cols], chunk[:, cols], self.alpha) for name, cols in self.arms.items()}

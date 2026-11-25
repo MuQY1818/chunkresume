@@ -58,6 +58,8 @@ class LeRobotPolicy:
         self.image_size = image_size
         self.seed = 0
         self.n_queries = 0
+        # A pi0.5 baseline that reads inside the sampler sets this to its own sampling function.
+        self.sampler = None
 
     def reset(self, seed: int) -> None:
         self.seed = int(seed)
@@ -77,9 +79,10 @@ class LeRobotPolicy:
             batch[f"observation.images.{camera}"] = torch.from_numpy(np.ascontiguousarray(image.transpose(2, 0, 1)))
         return batch
 
-    def noise(self, n: int = 1):
+    def noise(self, n: int = 1, stream: int = 0):
+        """Noise of the current query; ``stream`` offsets the seed for an independent draw."""
         shape = (n, int(self.config.chunk_size), int(self.config.max_action_dim))
-        return query_noise(self.seed, self.n_queries, shape, next(self.policy.parameters()).device)
+        return query_noise(self.seed + stream, self.n_queries, shape, next(self.policy.parameters()).device)
 
     def to_numpy(self, actions) -> np.ndarray:
         array = actions.detach().float().cpu().numpy()
@@ -90,13 +93,17 @@ class LeRobotPolicy:
         torch = self.torch
         self.last_raw = self.raw_batch(obs)
         self.last_batch = self.preprocess(self.last_raw)
-        with torch.inference_mode():
-            if self.kind == "pi05":
-                actions = self.policy.predict_action_chunk(self.last_batch, noise=self.noise())
-            else:
-                actions = self.policy.predict_action_chunk(self.last_batch)
+        if self.sampler is not None:
+            chunk = self.to_numpy(self.sampler(self))
+        else:
+            with torch.inference_mode():
+                if self.kind == "pi05":
+                    actions = self.policy.predict_action_chunk(self.last_batch, noise=self.noise())
+                else:
+                    actions = self.policy.predict_action_chunk(self.last_batch)
+            chunk = self.to_numpy(self.postprocess(actions))
         self.n_queries += 1
-        return self.to_numpy(self.postprocess(actions)).astype(np.float32)
+        return chunk.astype(np.float32)
 
     # ------------------------------------------------------------------ inputs of the baselines
     def _rng(self, salt: int) -> np.random.Generator:

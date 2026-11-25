@@ -7,7 +7,8 @@ itself is the `chunkresume` package; everything here is evaluation code.
 | File | Content |
 |---|---|
 | `envs.py` | DuoBench and gym-aloha behind one interface |
-| `policies.py` | ACT and π0.5 (LeRobot), π0 (OpenPI), with reproducible pi0.5 noise |
+| `policies.py` | ACT and π0.5 (LeRobot), π0 (OpenPI), with reproducible π0.5 noise |
+| `pi05_sampler.py` | the π0.5 sampler with the hooks that the π0.5 baselines read |
 | `methods.py` | build an executor from a method name |
 | `paper.py` | checkpoints, revisions, query intervals and motion units of the paper |
 | `baselines/` | the six adaptive-horizon methods of Table I |
@@ -68,15 +69,19 @@ done
 python -m benchmarks.summarize results/
 ```
 
-> **Status.** PACE and the four ACT rows are ported and match the paper's
-> implementation step for step. The pi0.5 versions of ChunkTrust, AAC and TDHD,
-> and AutoHorizon and DVAC, read the denoising process of pi0.5 and are still
-> being ported.
-
 The prior methods use the parameters of their papers or our calibration on
-separate seeds, stored in `baselines/`. On ACT, ChunkTrust, AAC and TDHD are our
-adaptations: ACT has no denoising steps, so AAC samples the CVAE latent and
-ChunkTrust uses the inter-chunk evidence only.
+separate seeds; all of them are in `baselines/__init__.py`. Every one restarts each
+new chunk at its first action and only chooses how many actions to execute.
+
+On π0.5, AAC, TDHD, ChunkTrust, DVAC and AutoHorizon read the sampling process:
+several noise draws, the velocity of every denoising step or the attention of the
+action expert. `pi05_sampler.py` re-implements LeRobot's π0.5 sampler with these
+hooks, and the executed chunk is the one the hooked sampler returns. On ACT, which
+has no denoising steps, ChunkTrust, AAC and TDHD are our adaptations: ChunkTrust
+uses the inter-chunk evidence only, AAC samples the CVAE latent, and TDHD perturbs
+the observation instead of the noise.
+
+`tests/test_baselines.py` checks every port against the paper's implementation.
 
 ## ALOHA
 

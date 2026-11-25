@@ -8,7 +8,9 @@ threshold from short calibration runs.
 from __future__ import annotations
 
 from .aac import AAC
-from .chunktrust import ChunkTrustInter
+from .autohorizon import AutoHorizon
+from .chunktrust import ChunkTrustAHS, ChunkTrustInter
+from .dvac import DVAC
 from .pace import PACE
 from .tdhd import TDHD
 
@@ -41,24 +43,47 @@ AAC_ALPHA = {
         "spring_door": 0.038064993058806076,
     },
 }
-# TDHD absolute divergence threshold on ACT (the pooled value where a task has no own calibration).
+# TDHD absolute divergence threshold. ACT: observation perturbation (the pooled value where a
+# task has no own calibration). pi0.5: noise perturbation, 95th percentile of the divergence.
 TDHD_THETA = {
-    "carry_pot": 0.03722985367601647,
-    "transfer_gate": 0.0379774324120001,
-    "transfer_cube": 0.03766449659940854,
+    "act": {
+        "carry_pot": 0.03722985367601647,
+        "transfer_gate": 0.0379774324120001,
+        "transfer_cube": 0.03766449659940854,
+    },
+    "pi05": {
+        "carry_pot": 0.0030991745416279665,
+        "transfer_gate": 0.0036919868468976973,
+        "transfer_cube": 0.004280001795081487,
+        "hinge_chest": 0.003139,
+        "spring_door": 0.002815,
+    },
 }
 TDHD_THETA_POOLED = 0.03766449659940854
 
 
 def build(name: str, *, policy, task: str, env):
+    """The executor of a baseline. On pi0.5 it also takes over the policy's sampling when it needs to."""
     kind = getattr(policy, "kind", "pi0")
     arms = env.arms
     if name == "pace":
-        return PACE(arms, PACE_DELTA[task])
-    if name == "chunktrust" and kind == "act":
-        return ChunkTrustInter(arms)
-    if name == "aac":
-        return AAC(arms, policy, n=20 if kind == "act" else 10, alpha=AAC_ALPHA[kind][task])
-    if name == "tdhd" and kind == "act":
-        return TDHD(arms, policy, theta=TDHD_THETA.get(task, TDHD_THETA_POOLED))
-    raise NotImplementedError(f"{name} is not available for {kind}")
+        executor = PACE(arms, PACE_DELTA[task])
+    elif name == "aac" and kind in ("act", "pi05"):
+        executor = AAC(arms, policy, n=20 if kind == "act" else 10, alpha=AAC_ALPHA[kind][task])
+    elif name == "chunktrust" and kind == "act":
+        executor = ChunkTrustInter(arms)
+    elif name == "chunktrust" and kind == "pi05":
+        executor = ChunkTrustAHS(arms, policy)
+    elif name == "tdhd" and kind == "act":
+        executor = TDHD(arms, policy, theta=TDHD_THETA["act"].get(task, TDHD_THETA_POOLED))
+    elif name == "tdhd" and kind == "pi05":
+        executor = TDHD(arms, policy, theta=TDHD_THETA["pi05"][task], ratio=2.0, s_min=5, s_max=25)
+    elif name == "dvac" and kind == "pi05":
+        executor = DVAC(arms)
+    elif name == "autohorizon" and kind == "pi05":
+        executor = AutoHorizon(arms)
+    else:
+        raise NotImplementedError(f"{name} is not available for {kind}")
+    if kind == "pi05" and hasattr(executor, "sample"):
+        policy.sampler = executor.sample
+    return executor
