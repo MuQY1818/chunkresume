@@ -1,0 +1,231 @@
+"""Chunk executors.
+
+An executor sits between a chunking policy and the robot. Call :meth:`step` once
+per control step. It asks the policy for a new chunk when one is due, decides
+whether and where to enter it, and returns the action to send::
+
+    executor.reset()
+    obs = env.reset()
+    while not done:
+        action = executor.step(lambda: policy(obs), measured=joint_positions(obs))
+        obs = env.step(action)
+
+:class:`FixedHorizon` is the standard executor. It queries every ``query_every``
+steps and always restarts the new chunk at its first action.
+:class:`ChunkResume` queries on the same schedule but resumes the new chunk at
+the estimated regression and keeps the current chunk when the new one only
+repeats it.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Callable, Sequence
+
+import numpy as np
+
+from .alignment import align_chunks, align_tracking
+from .normalize import Identity, Normalizer
+
+Query = Callable[[], np.ndarray]
+
+
+@dataclass(frozen=True)
+class Decision:
+    """What the executor did at one query."""
+
+    t: int
+    """Control step of the query."""
+    switched: bool
+    """Whether the new chunk replaced the current one."""
+    reason: str
+    """``first`` or ``restart`` for :class:`FixedHorizon`; ``first``, ``forced``, ``track``, ``plan``
+    or ``keep`` for :class:`ChunkResume`."""
+    resume_index: int | None
+    """Index of the first executed action of the new chunk (``None`` if kept)."""
+    delta: int | None = None
+    """Estimated regression of the new chunk, in steps."""
+    r_plan: float = float("nan")
+    lag: int | None = None
+    """Estimated tracking lag, in steps."""
+    r_track: float = float("nan")
+
+
+class ChunkExecutor:
+    """Fixed-interval chunk executor. Subclasses decide how to enter a new chunk."""
+
+    def __init__(self, query_every: int) -> None:
+        if query_every < 1:
+            raise ValueError(f"query_every must be >= 1, got {query_every}")
+        self.query_every = int(query_every)
+        self.reset()
+
+    def reset(self) -> None:
+        """Start a new episode."""
+        self.t = 0
+        self.chunk: np.ndarray | None = None
+        self.pointer = 0
+        self._next_query = 0
+        self.decisions: list[Decision] = []
+
+    def step(self, query: Query, measured: np.ndarray | None = None) -> np.ndarray:
+        """Return the action for this step, calling ``query()`` if a new chunk is due.
+
+        ``query`` returns a chunk of shape ``[length, action_dim]``. ``measured``
+        is the robot state reported at this step; executors that do not track
+        the arm ignore it.
+        """
+        if self.chunk is None or self.pointer >= self._next_query:
+            new = np.asarray(query())
+            if new.ndim != 2 or len(new) == 0:
+                raise ValueError(f"query() must return a [length, dim] chunk, got shape {new.shape}")
+            decision = self._decide(new)
+            self.decisions.append(decision)
+            if decision.switched:
+                self.chunk = new
+                self.pointer = min(int(decision.resume_index), len(new) - 1)
+                self._next_query = min(self.pointer + self._interval(new), len(new))
+            else:
+                self._next_query = self.pointer + self.query_every
+        action = np.array(self.chunk[self.pointer])
+        self._observe(action, measured)
+        self.pointer += 1
+        self.t += 1
+        return action
+
+    @property
+    def n_queries(self) -> int:
+        return len(self.decisions)
+
+    @property
+    def n_switches(self) -> int:
+        return sum(d.switched for d in self.decisions)
+
+    def _decide(self, new: np.ndarray) -> Decision:
+        return Decision(self.t, True, "first" if self.chunk is None else "restart", 0)
+
+    def _interval(self, new: np.ndarray) -> int:
+        """Steps to execute from a newly entered chunk before the next query."""
+        return self.query_every
+
+    def _observe(self, action: np.ndarray, measured: np.ndarray | None) -> None:
+        pass
+
+
+class FixedHorizon(ChunkExecutor):
+    """Query every ``query_every`` steps and restart each new chunk at its first action."""
+
+
+class ChunkResume(ChunkExecutor):
+    """Resume each new chunk where the current command is, and switch only when needed.
+
+    At every query after the first, ChunkResume aligns the new chunk with the
+    current chunk (regression ``delta``, residual ``r_plan``) and the recent
+    commands with the measured positions (lag ``lag``, residual ``r_track``).
+    The resume index is then
+
+    ============================  =================================  ==========
+    condition (first match)       resume index                       ``reason``
+    ============================  =================================  ==========
+    fewer than ``query_every``    ``clip(delta, 0, max_shift)``      ``forced``
+    actions of the chunk left
+    ``r_track > epsilon``         ``clip(delta, 0, lag + 1)``        ``track``
+    ``r_plan > c * motion_unit``  ``clip(delta, 0, max_shift)``      ``plan``
+    otherwise                     keep the current chunk             ``keep``
+    ============================  =================================  ==========
+
+    Args:
+        query_every: query interval in control steps.
+        motion_unit: ``u``, the median distance between consecutive actions in the
+            normalized action space (see :func:`chunkresume.motion_unit`).
+        normalizer: maps actions to the policy's normalized space.
+        tracked: indices of the action dimensions that are joint positions with a
+            measured counterpart (grippers are usually excluded). Defaults to all.
+        c: plan threshold in units of ``motion_unit``. ``c = 0`` switches at every query.
+        epsilon: tracking threshold in the units of the tracked dimensions
+            (radians for revolute joints). ``None`` disables the tracking test.
+        max_shift: ``J``, the largest regression and lag that are searched.
+        window: ``w``, the number of actions or steps compared by each alignment.
+    """
+
+    def __init__(
+        self,
+        query_every: int,
+        motion_unit: float,
+        *,
+        normalizer: Normalizer | None = None,
+        tracked: Sequence[int] | slice | None = None,
+        c: float = 6.0,
+        epsilon: float | None = 0.07,
+        max_shift: int = 15,
+        window: int = 10,
+    ) -> None:
+        if not motion_unit > 0:
+            raise ValueError(f"motion_unit must be > 0, got {motion_unit}")
+        if c < 0:
+            raise ValueError(f"c must be >= 0, got {c}")
+        self.motion_unit = float(motion_unit)
+        self.normalizer = normalizer if normalizer is not None else Identity()
+        self.tracked = tracked if tracked is None or isinstance(tracked, slice) else np.asarray(tracked, dtype=int)
+        self.c = float(c)
+        self.epsilon = None if epsilon is None else float(epsilon)
+        self.max_shift = int(max_shift)
+        self.window = int(window)
+        super().__init__(query_every)
+
+    def reset(self) -> None:
+        super().reset()
+        self._commands: list[np.ndarray] = []
+        self._measured: list[np.ndarray] = []
+
+    def _observe(self, action: np.ndarray, measured: np.ndarray | None) -> None:
+        if measured is None:
+            return
+        keep = self.window + self.max_shift
+        self._commands.append(np.asarray(action, dtype=np.float64).copy())
+        self._measured.append(np.asarray(measured, dtype=np.float64).copy())
+        if len(self._commands) > keep:
+            del self._commands[0], self._measured[0]
+
+    def _history(self, rows: list[np.ndarray]) -> np.ndarray:
+        if not rows:
+            return np.empty((0, 0))
+        stacked = np.asarray(rows, dtype=np.float64)
+        return stacked if self.tracked is None else stacked[:, self.tracked]
+
+    def _decide(self, new: np.ndarray) -> Decision:
+        track = align_tracking(
+            self._history(self._commands), self._history(self._measured), max_lag=self.max_shift, window=self.window
+        )
+        if self.chunk is None:
+            return Decision(self.t, True, "first", 0, lag=track.lag, r_track=track.r_track)
+
+        plan = align_chunks(
+            self.normalizer(new),
+            self.normalizer(self.chunk),
+            self.pointer,
+            max_shift=self.max_shift,
+            window=self.window,
+        )
+        full = 0 if plan.delta is None else int(np.clip(plan.delta, 0, self.max_shift))
+        stuck = self.epsilon is not None and track.r_track > self.epsilon
+        changed = self.c == 0 or plan.r_plan > self.c * self.motion_unit
+
+        if len(self.chunk) - self.pointer < self.query_every:
+            reason, index = "forced", full
+        elif stuck:
+            reason, index = "track", min(full, track.lag + 1)
+        elif changed:
+            reason, index = "plan", full
+        else:
+            reason, index = "keep", None
+        return Decision(
+            self.t,
+            index is not None,
+            reason,
+            index,
+            delta=plan.delta,
+            r_plan=plan.r_plan,
+            lag=track.lag,
+            r_track=track.r_track,
+        )

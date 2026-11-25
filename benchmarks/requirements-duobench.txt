@@ -1,0 +1,29 @@
+# DuoBench evaluation environment of the paper (Ubuntu, Python 3.12, CUDA 12.8).
+# Install torch first from the PyTorch index, then the rest:
+#   pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0 torchvision==0.25.0 torchcodec==0.10.0
+#   pip install -r benchmarks/requirements-duobench.txt
+#   pip install --no-deps duobench==0.1.2 rcs-core==0.7.3
+lerobot[transformers-dep] @ git+https://github.com/huggingface/lerobot.git@c8ce413d738da15a2eed2d0832315779ea28cbf9
+mujoco==3.10.0
+pin==3.7.0
+cmeel-urdfdom<5
+cmeel-tinyxml2<11
+websockets>=11.0
+requests~=2.31
+typer~=0.9
+absl-py~=2.1
+etils[epath]>=1.7.0
+glfw~=2.7
+pyopengl>=3.1.9
+pillow>=10.3
+opencv-python~=4.10.0.84
+tilburg-hand
+digit-interface
+ompl>=1.7.0
+rpyc~=6.0.2
+pyarrow
+simplejpeg
+greenlet
+duckdb
+pandas
+scipy

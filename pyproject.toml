@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chunkresume"
+version = "0.1.0"
+description = "Resume, don't restart: replanning without progress regression in action-chunked robot policies"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "Weijue Bu" }, { name = "Jingfeng Zhang" }]
+keywords = ["robotics", "imitation learning", "action chunking", "VLA", "LeRobot"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Intended Audience :: Science/Research",
+]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+lerobot = ["safetensors>=0.4"]
+benchmarks = ["safetensors>=0.4", "scipy>=1.10", "pillow>=10", "huggingface_hub>=0.24"]
+dev = ["pytest>=7", "ruff>=0.5"]
+
+[project.urls]
+Homepage = "https://muqy1818.github.io/chunkresume"
+Repository = "https://github.com/MuQY1818/chunkresume"
+
+[tool.setuptools]
+packages = ["chunkresume"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

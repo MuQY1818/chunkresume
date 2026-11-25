@@ -1,0 +1,7 @@
+# ALOHA evaluation (ACT): Python 3.12, CUDA 12.8.
+torch==2.11.0
+lerobot==0.7.0
+gym-aloha==0.1.5
+scipy
+# pi0 runs in OpenPI (JAX): follow https://github.com/Physical-Intelligence/openpi and
+# set PI0_ALOHA_CHECKPOINT to gs://openpi-assets/checkpoints/pi0_aloha_sim.
