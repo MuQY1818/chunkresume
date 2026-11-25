@@ -1,51 +1,90 @@
 <div align="center">
 
-<img src="assets/logo.svg" width="88" alt="ChunkResume logo">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner_dark.png">
+  <img src="assets/banner_light.png" width="540" alt="ChunkResume">
+</picture>
 
-# Resume, Don't Restart
-
-### Replanning without Progress Regression in Action-Chunked Robot Policies
+<h3>Resume, Don't Restart:<br>Replanning without Progress Regression in Action-Chunked Robot Policies</h3>
 
 [Weijue Bu](https://github.com/MuQY1818)<sup>1,2</sup> &nbsp;·&nbsp; Jingfeng Zhang<sup>1,2†</sup>
 
 <sup>1</sup>Institute of Trustworthy Embodied AI, Fudan University &nbsp;&nbsp; <sup>2</sup>Shanghai Key Laboratory of Multimodal Embodied AI
 
-[![Project page](https://img.shields.io/badge/Project-Page-1f3a68?style=flat-square)](https://muqy1818.github.io/chunkresume)
-[![arXiv](https://img.shields.io/badge/arXiv-coming%20soon-b31b1b?style=flat-square)](#)
-[![Python](https://img.shields.io/badge/python-3.10%2B-3776ab?style=flat-square)](pyproject.toml)
-[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-2ea44f?style=flat-square)](LICENSE)
+<p>
+<a href="https://muqy1818.github.io/chunkresume"><img src="https://img.shields.io/badge/Project-Page-1f3b73?style=for-the-badge&logo=githubpages&logoColor=white" alt="Project page"></a>
+<a href="#"><img src="https://img.shields.io/badge/arXiv-coming_soon-b31b1b?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv"></a>
+<a href="https://github.com/huggingface/lerobot"><img src="https://img.shields.io/badge/LeRobot-ACT_%7C_%CF%800.5-ffb000?style=for-the-badge&logo=huggingface&logoColor=white" alt="LeRobot"></a>
+</p>
+<p>
+<img src="https://img.shields.io/badge/python-3.10+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
+<img src="https://img.shields.io/badge/core-numpy_only-013243?style=flat-square&logo=numpy&logoColor=white" alt="numpy only">
+<img src="https://img.shields.io/badge/training-none-d0652c?style=flat-square" alt="no training">
+<img src="https://img.shields.io/badge/overhead-0.15_ms_%2F_query-5d6d7e?style=flat-square" alt="0.15 ms per query">
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-2e8b57?style=flat-square" alt="Apache 2.0"></a>
+</p>
 
-<img src="assets/real_robot.gif" width="640" alt="RTC and ChunkResume + RTC placing four cubes, played at 3x speed">
+<a href="#-quick-start"><b>Quick start</b></a> &nbsp;•&nbsp;
+<a href="#-how-it-works"><b>How it works</b></a> &nbsp;•&nbsp;
+<a href="#-results"><b>Results</b></a> &nbsp;•&nbsp;
+<a href="#-reproduce-the-paper"><b>Reproduce</b></a> &nbsp;•&nbsp;
+<a href="#-citation"><b>Citation</b></a>
 
-<sub>Real reBot B601 arm, asynchronous π0.5. Same checkpoint, same queries, same real-time chunking guidance; ChunkResume shifts where each new chunk is guided and entered. 3× speed.</sub>
+<br><br>
+
+<img src="assets/real_robot.gif" width="720" alt="RTC and ChunkResume + RTC placing four cubes, played at 3x speed">
+
+<sub>A real reBot B601 arm runs asynchronous π0.5 with real-time chunking. Both sides use the same checkpoint, the same queries and the same guidance; ChunkResume only changes where each new chunk is guided and entered. Played at 3× speed.</sub>
 
 </div>
 
----
+<br>
 
-**Replanning is not free, even at zero inference latency.** A position-controlled arm trails its command by a few control steps. The policy sees the arm, not the command, so each new chunk starts a few steps *behind* the action that is being sent. Executing the new chunk from its first action moves the command back at every switch. Shorter horizons switch more often and lose more.
+> [!TIP]
+> **TL;DR.** A position-controlled arm trails its command, so every new action chunk is planned from a few steps behind the action being sent. Restarting it at its first action moves the command back at every switch. **ChunkResume** enters each new chunk where the current command is. It is a drop-in replacement for the chunk execution loop, with no training and no extra policy query.
 
-**ChunkResume** enters each new chunk where the current command is. At every query it aligns the new chunk with the current chunk to estimate the regression, and it aligns the recent commands with the measured joints to check that the arm is following. It needs no training, no extra policy query and about 0.15 ms of CPU per query.
+<p align="center"><img src="assets/teaser.webp" width="100%" alt="Restarting each new chunk moves the command back; resuming keeps the progress"></p>
 
-<p align="center"><img src="assets/teaser.webp" width="92%" alt="Restarting each new chunk moves the command back; resuming keeps the progress"></p>
+## ✨ Highlights
 
-## Highlights
+<table>
+<tr>
+<td width="50%" valign="top">
 
-- **A mechanism, measured.** On DuoBench the new ACT chunk starts behind at 88% of switches, by a median of four steps. Scaling the servo stiffness changes the lag and the regression together.
-- **One rule for every policy.** The same four parameters (`w = 10`, `J = 15`, `c = 6`, `ε = 0.07 rad`) are used for ACT, π0.5 and π0 on both simulated benchmarks.
-- **Better than every fixed horizon and six adaptive methods.** On five bimanual DuoBench tasks, ACT with ChunkResume succeeds in 79 of 250 held-out episodes, against 62 for the best fixed horizon and 56 for the best prior method.
-- **Works with real-time chunking.** On a real 6-DoF arm with asynchronous π0.5, ChunkResume + RTC finishes 24 of 30 trials against 18 for RTC, and releases the last cube 2.1 s sooner.
+**🔍 A mechanism, measured**<br>
+On DuoBench, the new ACT chunk starts behind the current command at 88% of switches, by a median of four steps. Scaling the servo stiffness changes the lag and the regression together.
 
-## Install
+</td>
+<td width="50%" valign="top">
+
+**🧩 One rule for every policy**<br>
+The same four parameters (`w = 10`, `J = 15`, `c = 6`, `ε = 0.07 rad`) are used for ACT, π0.5 and π0 on two simulated benchmarks.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+**📈 Higher success than every alternative**<br>
+On five bimanual DuoBench tasks, ACT with ChunkResume succeeds in 79 of 250 held-out episodes, against 62 for the best fixed horizon and 56 for the best prior method.
+
+</td>
+<td width="50%" valign="top">
+
+**🤖 Works with real-time chunking**<br>
+On a real 6-DoF arm with asynchronous π0.5, ChunkResume + RTC finishes 24 of 30 trials against 18 for RTC, and releases the last cube 2.1 s sooner.
+
+</td>
+</tr>
+</table>
+
+## 🚀 Quick start
 
 ```bash
-git clone https://github.com/MuQY1818/chunkresume.git
-cd chunkresume
+git clone https://github.com/MuQY1818/chunkresume.git && cd chunkresume
 pip install -e .                 # the method: numpy only
 pip install -e ".[benchmarks]"   # to reproduce the paper (see benchmarks/)
 ```
-
-## Quick start
 
 `ChunkResume` replaces the loop that executes a chunk and then queries again. Call `step` once per control step. It queries the policy when a chunk is due, decides whether and where to enter the new chunk, and returns the action to send.
 
@@ -67,14 +106,25 @@ while not done:
     obs = robot.step(action)
 ```
 
-`policy(obs)` returns one chunk of shape `[chunk_length, action_dim]` of absolute joint targets. `measured` is the joint and gripper state in the same layout. Calibrate `motion_unit` once from a few recorded chunks:
+<details>
+<summary><b>What your robot needs to provide</b></summary>
+<br>
+
+| | |
+|---|---|
+| `policy(obs)` | one chunk of shape `[chunk_length, action_dim]` of **absolute** joint targets |
+| `measured` | the measured joint (and gripper) state in the same layout as the actions |
+| `motion_unit` | calibrate once from a few recorded chunks, see below |
+| `normalizer` | the action normalization of the policy, read from a LeRobot checkpoint or built with `MeanStd` / `Quantiles` |
 
 ```python
 from chunkresume import motion_unit
 u = motion_unit(recorded_chunks, normalizer)
 ```
 
-Try the mechanism without a robot:
+</details>
+
+See the regression without a robot:
 
 ```console
 $ python examples/quickstart.py
@@ -83,7 +133,7 @@ restart, query every 50 steps         328 steps     7 queries
 ChunkResume, query every 10 steps     307 steps    31 queries
 ```
 
-## How it works
+## 🧩 How it works
 
 <p align="center"><img src="assets/method.webp" width="100%" alt="ChunkResume overview"></p>
 
@@ -91,8 +141,8 @@ At each query, with `p` the index of the next action of the current chunk, Chunk
 
 | Alignment | Slides | Shift | Residual |
 |---|---|---|---|
-| plan | the new chunk along the current chunk (normalized actions) | regression `δ̂` | `r_plan` |
-| tracking | the last `w` commands along the measured joints | lag `ℓ̂` | `r_track` |
+| **plan** | the new chunk along the current chunk (normalized actions) | regression `δ̂` | `r_plan` |
+| **tracking** | the last `w` commands along the measured joints | lag `ℓ̂` | `r_track` |
 
 The resume index follows from the first rule that applies.
 
@@ -103,9 +153,17 @@ The resume index follows from the first rule that applies.
 | `r_plan > c·u`: the plan changed | `clip(δ̂, 0, J)` | `plan` |
 | otherwise: the new chunk only repeats the current one | keep the current chunk | `keep` |
 
-Every query is recorded in `executor.decisions` with the estimates behind it, which makes the method easy to inspect on your own robot.
+Every query is recorded in `executor.decisions` together with the estimates behind it, so you can see on your own robot why each switch happened.
 
-## Results
+<details>
+<summary><b>Why does a restart move the command back?</b></summary>
+<br>
+
+The policy is queried with the measured arm state, and a position-controlled arm reaches a command only a few control steps after it was sent. The new chunk is therefore planned from where the arm *is*, while the command has already moved on. Its first actions repeat motion that was already commanded, so restarting it sends the command back by the tracking lag. A short horizon pays this at every switch, which is why it can be slower than a long one even at zero inference latency. Resuming at the regression `δ̂` keeps the progress, and the tracking check makes sure that the arm can actually follow before the command runs ahead.
+
+</details>
+
+## 📊 Results
 
 Successes within the benchmark step limit on held-out seeds, out of 250 episodes per policy (five DuoBench tasks × 50).
 
@@ -117,11 +175,23 @@ Successes within the benchmark step limit on held-out seeds, out of 250 episodes
 | Best of PACE, ChunkTrust, AAC, TDHD, AutoHorizon, DVAC | 56 | 49 |
 | **ChunkResume** | **79** | **55** |
 
-With asynchronous inference (π0.5, delay of six steps), ChunkResume + RTC succeeds in 70 episodes, against 61 for RTC alone. The paper reports the per-task table, paired confidence intervals, ablations, the ALOHA benchmark and the real-robot study.
+With asynchronous inference (π0.5, delay of six steps), ChunkResume + RTC succeeds in 70 episodes, against 61 for RTC alone. The paper reports the per-task table, paired confidence intervals, ablations and the ALOHA benchmark.
 
-## Reproduce the paper
+<details>
+<summary><b>The five DuoBench tasks</b></summary>
+<br>
+<p align="center"><img src="assets/tasks.webp" width="100%" alt="The five bimanual DuoBench tasks"></p>
+</details>
 
-[`benchmarks/`](benchmarks) runs every method of the paper on DuoBench and ALOHA with the paper checkpoints, seeds and calibrated constants.
+<details>
+<summary><b>Real robot: the new chunk falls behind less, and every cube takes less time</b></summary>
+<br>
+<p align="center"><img src="assets/real_results.webp" width="100%" alt="Real-robot results of RTC and ChunkResume + RTC"></p>
+</details>
+
+## 🔁 Reproduce the paper
+
+[`benchmarks/`](benchmarks) runs every method of the paper on DuoBench and ALOHA, with the paper checkpoints, seeds and calibrated constants.
 
 ```bash
 python -m benchmarks.run --task transfer_gate --policy act  --method chunkresume
@@ -130,9 +200,9 @@ python -m benchmarks.run --task carry_pot     --policy pi05 --method chunkresume
 python -m benchmarks.summarize results/
 ```
 
-See [`benchmarks/README.md`](benchmarks/README.md) for the environment setup and the command of every table row.
+The six prior methods are ported in [`benchmarks/baselines`](benchmarks/baselines), and the tests check each port, and ChunkResume itself, step by step against the implementation behind the paper. See [`benchmarks/README.md`](benchmarks/README.md) for the setup and the command of every table row.
 
-## Repository layout
+## 📂 Repository layout
 
 ```
 chunkresume/        the method (numpy only)
@@ -141,12 +211,12 @@ chunkresume/        the method (numpy only)
   normalize.py      LeRobot MEAN_STD / QUANTILES action normalization
   calibrate.py      motion unit u
   lerobot.py        read the normalizer of a LeRobot checkpoint
-benchmarks/         DuoBench and ALOHA evaluation of the paper
+benchmarks/         DuoBench and ALOHA evaluation of the paper, with the six baselines
 examples/           a dependency-free demonstration of progress regression
-tests/              unit tests and a bit-exact comparison with the paper's implementation
+tests/              unit tests and step-by-step comparisons with the paper's implementation
 ```
 
-## Citation
+## 📝 Citation
 
 ```bibtex
 @article{bu2026resume,
@@ -157,10 +227,11 @@ tests/              unit tests and a bit-exact comparison with the paper's imple
 }
 ```
 
-## Acknowledgements
+## 🙏 Acknowledgements
 
 We build on [DuoBench](https://huggingface.co/RobotControlStack), [LeRobot](https://github.com/huggingface/lerobot), [OpenPI](https://github.com/Physical-Intelligence/openpi) and [gym-aloha](https://github.com/huggingface/gym-aloha), and we thank their authors for releasing code and checkpoints.
 
-## License
-
-[Apache 2.0](LICENSE)
+<div align="center">
+<br>
+<sub>Released under the <a href="LICENSE">Apache 2.0 license</a>.</sub>
+</div>
