@@ -32,7 +32,7 @@
 
 <br>
 
-<img src="assets/real_robot.gif" width="720" alt="RTC and ChunkResume + RTC placing four cubes, played at 3x speed">
+<img src="assets/real_robot.webp" width="820" alt="RTC and ChunkResume + RTC placing four cubes, played at 3x speed">
 
 <sub>A real reBot B601 arm runs asynchronous π0.5 with real-time chunking. Both sides use the same checkpoint, the same queries and the same guidance; ChunkResume only changes where each new chunk is guided and entered. Played at 3× speed.</sub>
 
