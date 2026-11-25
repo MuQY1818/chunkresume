@@ -68,6 +68,11 @@ done
 python -m benchmarks.summarize results/
 ```
 
+> **Status.** PACE and the four ACT rows are ported and match the paper's
+> implementation step for step. The pi0.5 versions of ChunkTrust, AAC and TDHD,
+> and AutoHorizon and DVAC, read the denoising process of pi0.5 and are still
+> being ported.
+
 The prior methods use the parameters of their papers or our calibration on
 separate seeds, stored in `baselines/`. On ACT, ChunkTrust, AAC and TDHD are our
 adaptations: ACT has no denoising steps, so AAC samples the CVAE latent and
