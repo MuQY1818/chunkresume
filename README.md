@@ -7,9 +7,11 @@
 
 <h3>Resume, Don't Restart:<br>Replanning without Progress Regression in Action-Chunked Robot Policies</h3>
 
-[Weijue Bu](https://github.com/MuQY1818)<sup>1,2</sup> &nbsp;·&nbsp; Jingfeng Zhang<sup>1,2†</sup>
+[Weijue Bu](https://github.com/MuQY1818)<sup>1,2</sup> &nbsp;·&nbsp; Jingfeng Zhang<sup>1,2†</sup> &nbsp;·&nbsp; Jilong Wang<sup>3</sup> &nbsp;·&nbsp; Qiheng Lyu<sup>3</sup> &nbsp;·&nbsp; Xingjun Ma<sup>1,2</sup>
 
-<sup>1</sup>Institute of Trustworthy Embodied AI, Fudan University &nbsp;&nbsp; <sup>2</sup>Shanghai Key Laboratory of Multimodal Embodied AI
+<sup>1</sup>Institute of Trustworthy Embodied AI, Fudan University &nbsp;&nbsp; <sup>2</sup>Shanghai Key Laboratory of Multimodal Embodied AI &nbsp;&nbsp; <sup>3</sup>Moore Threads Academy
+
+<sup>†</sup>Corresponding author
 
 <p>
 <a href="https://muqy1818.github.io/chunkresume"><img src="https://img.shields.io/badge/Project-Page-1f3b73?style=for-the-badge&logo=githubpages&logoColor=white" alt="Project page"></a>
@@ -34,16 +36,16 @@
 
 <img src="assets/real_robot.webp" width="820" alt="RTC and ChunkResume + RTC placing four cubes, played at 3x speed">
 
-<sub>A real reBot B601 arm runs asynchronous π0.5 with real-time chunking. Both sides use the same checkpoint, the same queries and the same guidance; ChunkResume only changes where each new chunk is guided and entered. Played at 3× speed.</sub>
+<sub>A real reBot B601 arm runs asynchronous π0.5 with real-time chunking. Both sides use the same checkpoint, the same queries and the same guidance. ChunkResume additionally shifts the guidance target and the resume index of each new chunk. Played at 3× speed.</sub>
 
 </div>
 
 <br>
 
 > [!TIP]
-> **TL;DR.** A position-controlled arm trails its command, so every new action chunk is planned from a few steps behind the action being sent. Restarting it at its first action moves the command back at every switch. **ChunkResume** enters each new chunk where the current command is. It is a drop-in replacement for the chunk execution loop, with no training and no extra policy query.
+> **TL;DR.** The observed state of a position-controlled arm lags behind its commanded state, so every new action chunk is planned from a state that the command has already passed. Restarting the new chunk at its first action repeats previously commanded actions at every switch. **ChunkResume** resumes each new chunk at the action that matches the current command. It is a drop-in replacement for the chunk execution loop, with no training and no extra policy query.
 
-<p align="center"><img src="assets/teaser.webp" width="100%" alt="Restarting each new chunk moves the command back; resuming keeps the progress"></p>
+<p align="center"><img src="assets/teaser.webp" width="100%" alt="A short and a long execution horizon from the same start, progress regression at each switch, and pooled success"></p>
 
 ## ✨ Highlights
 
@@ -52,7 +54,7 @@
 <td width="50%" valign="top">
 
 **🔍&nbsp; A mechanism, measured**<br>
-On DuoBench, the new ACT chunk starts behind the current command at 88% of switches, by a median of four steps. Scaling the servo stiffness changes the lag and the regression together.
+On DuoBench, the new ACT chunk starts behind the current command at 88% of switches, by a median of four steps. Scaling the actuator stiffness changes the lag and the regression together.
 
 </td>
 <td width="50%" valign="top">
@@ -72,7 +74,7 @@ On five bimanual DuoBench tasks, ACT with ChunkResume succeeds in 79 of 250 held
 <td width="50%" valign="top">
 
 **🤖&nbsp; Works with real-time chunking**<br>
-On a real 6-DoF arm with asynchronous π0.5, ChunkResume + RTC finishes 24 of 30 trials against 18 for RTC, and releases the last cube 2.1 s sooner.
+On a real 6-DoF arm with asynchronous π0.5, ChunkResume + RTC releases the last of four cubes 2.1 s sooner than RTC alone in successful trials, and 1.7 s sooner when the cubes ride on a turntable.
 
 </td>
 </tr>
@@ -86,7 +88,7 @@ pip install -e .                 # the method: numpy only
 pip install -e ".[benchmarks]"   # to reproduce the paper (see benchmarks/)
 ```
 
-`ChunkResume` replaces the loop that executes a chunk and then queries again. Call `step` once per control step. It queries the policy when a chunk is due, decides whether and where to enter the new chunk, and returns the action to send.
+`ChunkResume` replaces the loop that executes a chunk and then queries again. Call `step` once per control step. It queries the policy when a chunk is due, decides whether to switch and where to resume the new chunk, and returns the action to send.
 
 ```python
 from chunkresume import ChunkResume
@@ -141,7 +143,7 @@ At each query, with `p` the index of the next action of the current chunk, Chunk
 
 | Alignment | Slides | Shift | Residual |
 |---|---|---|---|
-| **plan** | the new chunk along the current chunk (normalized actions) | regression `δ` | `r_plan` |
+| **chunk** | the new chunk along the current chunk (normalized actions) | regression `δ` | `r_plan` |
 | **tracking** | the last `w` commands along the measured joints | lag `ℓ` | `r_track` |
 
 The resume index follows from the first rule that applies.
@@ -156,10 +158,10 @@ The resume index follows from the first rule that applies.
 Every query is recorded in `executor.decisions` together with the estimates behind it, so you can see on your own robot why each switch happened.
 
 <details>
-<summary><b>Why does a restart move the command back?</b></summary>
+<summary><b>Why does a restart repeat commanded actions?</b></summary>
 <br>
 
-The policy is queried with the measured arm state, and a position-controlled arm reaches a command only a few control steps after it was sent. The new chunk is therefore planned from where the arm *is*, while the command has already moved on. Its first actions repeat motion that was already commanded, so restarting it sends the command back by the tracking lag. A short horizon pays this at every switch, which is why it can be slower than a long one even at zero inference latency. Resuming at the regression `δ` keeps the progress, and the tracking check makes sure that the arm can actually follow before the command runs ahead.
+The policy is queried with the observed arm state, and a position actuator reaches a command only a few control steps after it was sent. The new chunk is therefore planned from where the arm *is*, while the command has already moved on. Its first actions repeat motion that was already commanded, so restarting it sets the progress back by the tracking lag. A short horizon pays this at every switch, which is why it can be slower than a long one even at zero inference latency. Resuming at the regression `δ` keeps the progress, and the tracking check makes sure that the arm can actually follow before the command runs ahead.
 
 </details>
 
@@ -175,7 +177,7 @@ Successes within the benchmark step limit on held-out seeds, out of 250 episodes
 | Best of PACE, ChunkTrust, AAC, TDHD, AutoHorizon, DVAC | 56 | 49 |
 | **ChunkResume** | **79** | **55** |
 
-With asynchronous inference (π0.5, delay of six steps), ChunkResume + RTC succeeds in 70 episodes, against 61 for RTC alone. The paper reports the per-task table, paired confidence intervals, ablations and the ALOHA benchmark.
+With asynchronous inference (π0.5, delay of six steps), ChunkResume + RTC succeeds in 70 episodes, against 61 for RTC alone. On ALOHA with the released checkpoints, restarting every 10 steps succeeds in 9 of 200 Transfer Cube episodes with ACT and in 115 with π0, against 156 and 143 with ChunkResume. The paper reports the per-task table, paired confidence intervals, ablations and the ALOHA benchmark.
 
 <details>
 <summary><b>The five DuoBench tasks</b></summary>
@@ -184,7 +186,7 @@ With asynchronous inference (π0.5, delay of six steps), ChunkResume + RTC succe
 </details>
 
 <details>
-<summary><b>Real robot: the new chunk falls behind less, and every cube takes less time</b></summary>
+<summary><b>Real robot: in both tasks the new chunk falls behind less, and every cube takes less time</b></summary>
 <br>
 <p align="center"><img src="assets/real_results.webp" width="100%" alt="Real-robot results of RTC and ChunkResume + RTC"></p>
 </details>
@@ -221,7 +223,7 @@ tests/              unit tests and step-by-step comparisons with the paper's imp
 ```bibtex
 @article{bu2026resume,
   title   = {Resume, Don't Restart: Replanning without Progress Regression in Action-Chunked Robot Policies},
-  author  = {Bu, Weijue and Zhang, Jingfeng},
+  author  = {Bu, Weijue and Zhang, Jingfeng and Wang, Jilong and Lyu, Qiheng and Ma, Xingjun},
   journal = {arXiv preprint},
   year    = {2026}
 }
