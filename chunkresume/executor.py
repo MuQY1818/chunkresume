@@ -161,7 +161,7 @@ class ChunkResume(ChunkExecutor):
         motion_unit: ``u``, the median distance between consecutive actions in the
             normalized action space (see :func:`chunkresume.motion_unit`). ``None``
             estimates it online from the chunks received so far; pass the calibrated
-            value to reproduce the paper.
+            value to reproduce the paper. The online estimate persists across ``reset()``.
         normalizer: maps actions to the policy's normalized space.
         tracked: indices of the action dimensions that are joint positions with a
             measured counterpart (grippers are usually excluded). Defaults to all.
@@ -193,6 +193,8 @@ class ChunkResume(ChunkExecutor):
             raise ValueError(f"motion_unit must be > 0 or None, got {motion_unit}")
         if c < 0:
             raise ValueError(f"c must be >= 0, got {c}")
+        if fixed_index is not None and fixed_index < 0:
+            raise ValueError(f"fixed_index must be >= 0, got {fixed_index}")
         self._fixed_unit = None if motion_unit is None else float(motion_unit)
         self._steps: list[np.ndarray] = []  # consecutive-action distances of received chunks (online u)
         self.normalizer = normalizer if normalizer is not None else Identity()

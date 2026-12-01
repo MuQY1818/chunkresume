@@ -42,8 +42,9 @@ class MeanStd:
         std = np.asarray(self.std, dtype=np.float64).reshape(-1)
         if mean.shape != std.shape:
             raise ValueError(f"mean and std differ in shape: {mean.shape} vs {std.shape}")
-        if np.any(std <= 0) or not np.all(np.isfinite(std)):
-            raise ValueError("std must be finite and positive")
+        if np.any(std < 0) or not np.all(np.isfinite(std)):
+            raise ValueError("std must be finite and non-negative")
+        std = np.where(std == 0.0, 1e-8, std)  # constant joints, as LeRobot's eps
         object.__setattr__(self, "mean", mean)
         object.__setattr__(self, "std", std)
 

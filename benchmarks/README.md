@@ -1,6 +1,6 @@
 # Benchmarks
 
-This directory reproduces the simulation experiments of the paper: five bimanual
+This directory reproduces the synchronous simulation experiments of the paper: five bimanual
 DuoBench tasks (ACT and π0.5) and two ALOHA tasks (ACT and π0). The method
 itself is the `chunkresume` package; everything here is evaluation code.
 

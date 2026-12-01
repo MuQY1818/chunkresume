@@ -94,6 +94,7 @@ pip install -e ".[lerobot]"   # + LeRobot checkpoints and the LeRobot wrapper
 from chunkresume import ChunkResume
 
 executor = ChunkResume(query_every=10, tracked=range(6))  # tracked: joint dims with a measured counterpart
+# epsilon defaults to 0.07 rad; for joints in degrees pass epsilon=4.0
 
 executor.reset()
 obs = robot.reset()
@@ -113,7 +114,7 @@ ChunkResume, query every 10 steps     307 steps    31 queries
 307 steps | 31 queries | 31 switches | plan 29, first 1, track 1 | regression median 4.0 steps (100% of queries > 0) | tracking lag median 4.0 steps
 ```
 
-**With LeRobot.** `ChunkResumePolicy` replaces `policy.select_action` and leaves the preprocessor and postprocessor of the loop as they are. It works with policies that implement `predict_action_chunk` (ACT, Diffusion, π0, π0.5, SmolVLA) and reads the normalization from the checkpoint, given as a local directory or a Hub repo id.
+**With LeRobot.** `ChunkResumePolicy` replaces `policy.select_action` and leaves the preprocessor and postprocessor of the loop as they are. It works with policies that implement `predict_action_chunk` (ACT, π0, π0.5, SmolVLA, and Diffusion with `n_obs_steps=1`) and reads the normalization from the checkpoint, given as a local directory or a Hub repo id.
 
 ```python
 from lerobot.policies.act.modeling_act import ACTPolicy
@@ -122,7 +123,7 @@ from chunkresume.lerobot import ChunkResumePolicy
 
 policy = ACTPolicy.from_pretrained(repo_id)
 preprocessor, postprocessor = make_pre_post_processors(policy.config, repo_id)
-runner = ChunkResumePolicy.from_pretrained(policy, repo_id, query_every=10, tracked=range(6))
+runner = ChunkResumePolicy.from_pretrained(policy, repo_id, query_every=10, tracked=range(6))  # degrees: epsilon=4.0
 
 runner.reset()
 while not done:

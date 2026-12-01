@@ -2,7 +2,7 @@
 
 The normalizer helpers need ``safetensors`` (``pip install "chunkresume[lerobot]"``).
 :class:`ChunkResumePolicy` also needs ``torch`` and a policy with ``predict_action_chunk``
-(ACT, Diffusion, pi0, pi0.5, SmolVLA in LeRobot 0.4 and later).
+(ACT, pi0, pi0.5, SmolVLA in LeRobot 0.4 and later; Diffusion only with ``n_obs_steps=1``).
 """
 
 from __future__ import annotations
@@ -34,6 +34,11 @@ def _checkpoint_dir(pretrained: str | Path) -> Path:
     return Path(snapshot_download(str(pretrained)))
 
 
+def _steps(root: Path, name: str) -> list[dict[str, Any]]:
+    path = root / name
+    return json.loads(path.read_text()).get("steps", []) if path.exists() else []
+
+
 def _normalizer(pretrained: str | Path, key: str, mapping_key: str) -> Normalizer:
     try:
         from safetensors.numpy import load_file
@@ -41,20 +46,28 @@ def _normalizer(pretrained: str | Path, key: str, mapping_key: str) -> Normalize
         raise ImportError('reading a LeRobot checkpoint needs safetensors: pip install "chunkresume[lerobot]"') from e
 
     root = _checkpoint_dir(pretrained)
-    config = json.loads((root / "config.json").read_text())
-    mode = config.get("normalization_mapping", {}).get(mapping_key, "MEAN_STD")
+    # the normalizer step's own norm_map wins over config.json; action stats may live only in the postprocessor
+    sources = [s for s in _steps(root, "policy_preprocessor.json") if s.get("registry_name") == "normalizer_processor"]
+    sources += [s for s in _steps(root, "policy_postprocessor.json") if s.get("registry_name") == "unnormalizer_processor"]
+    norm_map = next((s.get("config", {}).get("norm_map") for s in sources if s.get("config", {}).get("norm_map")), None)
+    if norm_map is None:
+        norm_map = json.loads((root / "config.json").read_text()).get("normalization_mapping", {})
+    mode = norm_map.get(mapping_key, "MEAN_STD")
     if mode == "IDENTITY":
         return Identity()
-    steps = json.loads((root / "policy_preprocessor.json").read_text()).get("steps", [])
-    state_file = next((s.get("state_file") for s in steps if s.get("registry_name") == "normalizer_processor"), None)
-    if not state_file:
-        raise FileNotFoundError(f"{root}/policy_preprocessor.json has no normalizer_processor state file")
-    stats = load_file(str(root / state_file))
-    if mode == "MEAN_STD":
-        return MeanStd(stats[f"{key}.mean"], stats[f"{key}.std"])
-    if mode == "QUANTILES":
-        return Quantiles(stats[f"{key}.q01"], stats[f"{key}.q99"])
-    raise ValueError(f"unsupported {mapping_key} normalization {mode!r}")
+    stats: dict[str, np.ndarray] = {}
+    for step in sources:
+        if step.get("state_file"):
+            stats = load_file(str(root / step["state_file"]))
+            if any(k.startswith(f"{key}.") for k in stats):
+                break
+    if not any(k.startswith(f"{key}.") for k in stats):
+        raise FileNotFoundError(f"no {key} statistics in the normalizer steps of {root}")
+    pairs = {"MEAN_STD": ("mean", "std"), "QUANTILES": ("q01", "q99"), "QUANTILE10": ("q10", "q90"), "MIN_MAX": ("min", "max")}
+    if mode not in pairs:
+        raise ValueError(f"unsupported {mapping_key} normalization {mode!r}")
+    a, b = (stats[f"{key}.{name}"] for name in pairs[mode])
+    return MeanStd(a, b) if mode == "MEAN_STD" else Quantiles(a, b)  # MIN_MAX and QUANTILE10 share the [-1, 1] map
 
 
 def action_normalizer(pretrained: str | Path) -> Normalizer:
@@ -95,6 +108,9 @@ class ChunkResumePolicy:
     The actions must be absolute joint targets, and ``observation.state`` must hold
     the measured joints in the same layout as the actions (or only the ``tracked``
     ones). Only batch size 1 is supported. Inference runs synchronously.
+    Configurations that keep state across ``select_action`` calls or change the
+    coordinates of the state are rejected: ``n_obs_steps > 1`` (Diffusion's default),
+    pi0.5 memory, SmolVLA ``adapt_to_pi_aloha`` and enabled relative actions.
     """
 
     def __init__(
@@ -111,6 +127,18 @@ class ChunkResumePolicy:
         self.action_normalizer = action_normalizer
         self.state_normalizer = state_normalizer
         self.state_key = state_key
+        config = getattr(policy, "config", None)
+        unsupported = [
+            (getattr(config, "n_obs_steps", 1) > 1, "n_obs_steps > 1 (observation history is kept by select_action)"),
+            (getattr(config, "use_visual_memory", False) or getattr(config, "use_proprioceptive_memory", False),
+             "pi0.5 memory (its queue advances in select_action)"),
+            (getattr(config, "adapt_to_pi_aloha", False), "adapt_to_pi_aloha (state and actions use different coordinates)"),
+        ]
+        for bad, what in unsupported:
+            if bad:
+                raise ValueError(f"ChunkResumePolicy does not support {what}")
+        action = getattr(config, "action_feature", None)
+        self._action_dim = int(action.shape[0]) if getattr(action, "shape", None) else None
         self._current: Any = None  # normalized chunk being executed, as returned by the policy
         self._pending: Any = None
 
@@ -130,9 +158,13 @@ class ChunkResumePolicy:
 
         ``kwargs`` go to :class:`ChunkResume` (``c``, ``epsilon``, ``max_shift``, ``window``).
         """
-        actions = action_normalizer(pretrained)
+        root = _checkpoint_dir(pretrained)
+        if any(s.get("registry_name") == "relative_actions_processor" and s.get("config", {}).get("enabled")
+               for s in _steps(root, "policy_preprocessor.json")):
+            raise ValueError(f"{root} predicts relative actions; ChunkResume needs absolute joint targets")
+        actions = action_normalizer(root)
         executor = ChunkResume(query_every, motion_unit, normalizer=actions, tracked=tracked, **kwargs)
-        return cls(policy, executor, action_normalizer=actions, state_normalizer=state_normalizer(pretrained),
+        return cls(policy, executor, action_normalizer=actions, state_normalizer=state_normalizer(root),
                    state_key=state_key)
 
     def reset(self) -> None:
@@ -155,11 +187,12 @@ class ChunkResumePolicy:
                 if state.shape[0] != 1:
                     raise ValueError(f"ChunkResumePolicy runs one environment, got batch size {state.shape[0]}")
                 state = state.reshape(-1, state.shape[-1])[-1]  # the latest step if the state has a time axis
-            n = _size(self.state_normalizer)
+            n = _size(self.state_normalizer) or self._action_dim  # states may be padded beyond the joints
             measured = self.state_normalizer.inverse(state[:n] if n else state)
 
         def query() -> np.ndarray:
-            chunk = self.policy.predict_action_chunk(batch)
+            with torch.inference_mode():
+                chunk = self.policy.predict_action_chunk(batch)
             if chunk.ndim != 3 or chunk.shape[0] != 1:
                 raise ValueError(f"expected a chunk of shape [1, length, dim], got {tuple(chunk.shape)}")
             self._pending = chunk[0]

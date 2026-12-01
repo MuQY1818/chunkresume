@@ -117,3 +117,46 @@ def test_fixed_index_ablation():
     for _ in range(80):
         arm.send(executor.step(lambda: arm.plan(), measured=arm.joints))
     assert all(d.resume_index == 4 for d in executor.decisions[1:])
+
+
+def _checkpoint(tmp_path, norm_map, stats, relative=False, stats_in="pre"):
+    import json
+
+    from safetensors.numpy import save_file
+
+    (tmp_path / "config.json").write_text(json.dumps({"normalization_mapping": {"ACTION": "MEAN_STD"}}))
+    save_file({k: np.asarray(v, dtype=np.float32) for k, v in stats.items()}, str(tmp_path / "stats.safetensors"))
+    norm = {"registry_name": "normalizer_processor", "config": {"norm_map": norm_map}}
+    unnorm = {"registry_name": "unnormalizer_processor", "config": {"norm_map": norm_map}}
+    (norm if stats_in == "pre" else unnorm)["state_file"] = "stats.safetensors"
+    pre = [{"registry_name": "relative_actions_processor", "config": {"enabled": relative}}, norm]
+    (tmp_path / "policy_preprocessor.json").write_text(json.dumps({"steps": pre}))
+    (tmp_path / "policy_postprocessor.json").write_text(json.dumps({"steps": [unnorm]}))
+    return tmp_path
+
+
+@pytest.mark.parametrize("mode,lo,hi", [("MIN_MAX", "min", "max"), ("QUANTILE10", "q10", "q90")])
+def test_checkpoint_range_modes_and_postprocessor_stats(tmp_path, mode, lo, hi):
+    pytest.importorskip("safetensors")
+    from chunkresume.lerobot import action_normalizer
+
+    root = _checkpoint(tmp_path, {"ACTION": mode}, {f"action.{lo}": [-1.0, 0.0], f"action.{hi}": [1.0, 4.0]},
+                       stats_in="post")
+    np.testing.assert_allclose(action_normalizer(root)(np.array([0.0, 4.0])), [0.0, 1.0])
+
+
+def test_unsupported_configurations_are_rejected(tmp_path):
+    pytest.importorskip("safetensors")
+    from types import SimpleNamespace
+
+    stats = {"action.mean": [0.0], "action.std": [1.0]}
+    with pytest.raises(ValueError, match="relative actions"):
+        ChunkResumePolicy.from_pretrained(None, _checkpoint(tmp_path, {"ACTION": "MEAN_STD"}, stats, relative=True),
+                                          query_every=10)
+    for config in (dict(n_obs_steps=2), dict(use_visual_memory=True), dict(adapt_to_pi_aloha=True)):
+        with pytest.raises(ValueError, match="does not support"):
+            ChunkResumePolicy(SimpleNamespace(config=SimpleNamespace(**config)), cr.ChunkResume(10),
+                              action_normalizer=cr.Identity(), state_normalizer=None)
+    with pytest.raises(ValueError, match="fixed_index"):
+        cr.ChunkResume(10, fixed_index=-1)
+    np.testing.assert_allclose(cr.MeanStd(np.zeros(2), np.array([0.0, 2.0])).inverse([0.0, 1.0]), [0.0, 2.0])
