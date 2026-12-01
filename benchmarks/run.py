@@ -5,7 +5,7 @@ Examples::
     # ChunkResume with ACT on DuoBench (paper settings)
     python -m benchmarks.run --task transfer_gate --policy act --method chunkresume --seed 2200 --episodes 50
 
-    # the three fixed horizons of Table I
+    # fixed horizons of the main comparison table (Table 3 of the paper)
     python -m benchmarks.run --task transfer_gate --policy act --method fixed:10
     python -m benchmarks.run --task transfer_gate --policy act --method fixed:100
 

@@ -10,8 +10,8 @@ itself is the `chunkresume` package; everything here is evaluation code.
 | `policies.py` | ACT and π0.5 (LeRobot), π0 (OpenPI), with reproducible π0.5 noise |
 | `pi05_sampler.py` | the π0.5 sampler with the hooks that the π0.5 baselines read |
 | `methods.py` | build an executor from a method name |
-| `paper.py` | checkpoints, revisions, query intervals and motion units of the paper |
-| `baselines/` | the six adaptive-horizon methods of Table I |
+| `paper.py` | checkpoints, revisions, execution horizons and motion units of the paper |
+| `baselines/` | the six adaptive-horizon methods of the main comparison table |
 | `run.py` | run one method on one task |
 | `summarize.py` | success counts, queries per episode and paired intervals |
 
@@ -28,8 +28,8 @@ pip install -e .
 
 DuoBench downloads its scene assets on first import. The ACT and π0.5 checkpoints
 are downloaded from Hugging Face at the revisions in `paper.py`. π0.5 names the
-gated PaliGemma repository for its tokenizer; pass a local copy of the Gemma
-tokenizer with `--tokenizer`.
+gated PaliGemma repository for its tokenizer; pass the public copy of the Gemma
+tokenizer instead, `--tokenizer unsloth/gemma-2b` (a Hub id or a local path).
 
 For ALOHA, `pip install -r benchmarks/requirements-aloha.txt`. π0 runs in
 [OpenPI](https://github.com/Physical-Intelligence/openpi); set
@@ -40,7 +40,7 @@ For ALOHA, `pip install -r benchmarks/requirements-aloha.txt`. π0 runs in
 Episodes use the benchmark step limit of each task (`envs.py`) and continue for
 300 more steps, so that a slow success and a failure can be told apart. A
 success counts only within the step limit. Seeds 2200–2249 are the held-out
-seeds of Table I. π0.5 draws the noise of query `i` of episode `seed` from a
+seeds of the main comparison table. π0.5 draws the noise of query `i` of episode `seed` from a
 generator seeded with `seed * 1000003 + i`, so every method sees the same chunk
 at the same query.
 
@@ -50,7 +50,7 @@ float32 bit between processes on the same GPU. Such a difference grows in closed
 loop, so single episodes can end differently from ours. Success counts over 50
 seeds should agree within the paired intervals that `summarize.py` reports.
 
-## Table I
+## Main comparison (Table 3)
 
 One command per cell; repeat for the five tasks `carry_pot transfer_gate
 transfer_cube hinge_chest spring_door`.
@@ -93,7 +93,32 @@ the observation instead of the noise.
 
 ```bash
 python -m benchmarks.run --task aloha_transfer_cube --policy act --method chunkresume:10 --seed 1000 --episodes 200 --extra-steps 0
+python -m benchmarks.run --task aloha_insertion --policy act --method chunkresume:10 --seed 1000 --episodes 200 --extra-steps 0
 python -m benchmarks.run --task aloha_transfer_cube --policy pi0 --method chunkresume:10 --seed 1000 --episodes 200 --extra-steps 0
 ```
 
-`chunkresume:<s>` and `fixed:<s>` sweep the query interval.
+`chunkresume:<s>` and `fixed:<s>` sweep the execution horizon `s`; `--method fixed:100`
+(ACT) and `fixed:50` (π0) execute the whole chunk. π0 needs the `openpi` and
+`openpi_client` packages of [OpenPI](https://github.com/Physical-Intelligence/openpi).
+
+## Ablation
+
+The four variants of the ablation, on confirmation seeds 3100–3199 of `carry_pot`,
+`transfer_gate` and `transfer_cube`. Options after the second colon override the
+paper settings of `chunkresume` (see `methods.py`).
+
+| Variant | `--method` |
+|---|---|
+| Restart at every query | `fixed:10` (ACT), `fixed:15` (π0.5) |
+| Resume at every query | `chunkresume::c=0,epsilon=none` |
+| ... with the r_track test | `chunkresume::c=0` |
+| ChunkResume | `chunkresume` |
+| Without the r_track test | `chunkresume::epsilon=none` |
+| Fixed resume index | `chunkresume::fixed_index=4` (ACT), `chunkresume::fixed_index=5` (π0.5) |
+
+## Not covered here
+
+The restored-state experiments, the changed actuator gains and scene perturbations,
+asynchronous inference with RTC and the real-robot runs need code outside this
+package (simulator state saving, gain overrides, an asynchronous inference server
+and the robot driver). They are not part of this release.

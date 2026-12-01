@@ -84,56 +84,76 @@ On a real 6-DoF arm with asynchronous π0.5, ChunkResume + RTC releases the last
 
 ```bash
 git clone https://github.com/MuQY1818/chunkresume.git && cd chunkresume
-pip install -e .                 # the method: numpy only
-pip install -e ".[benchmarks]"   # to reproduce the paper (see benchmarks/)
+pip install -e .              # the method: numpy only
+pip install -e ".[lerobot]"   # + LeRobot checkpoints and the LeRobot wrapper
 ```
 
-`ChunkResume` replaces the loop that executes a chunk and then queries again. Call `step` once per control step. It queries the policy when a chunk is due, decides whether to switch and where to resume the new chunk, and returns the action to send.
+**Does your robot regress?** `ChunkResume` replaces the loop that executes a chunk and then queries again. Call `step` once per control step. It queries the policy when a chunk is due, decides whether to switch and where to resume the new chunk, and returns the action to send. Without any calibration, one episode tells you how far each new chunk starts behind the command:
 
 ```python
 from chunkresume import ChunkResume
-from chunkresume.lerobot import action_normalizer
 
-executor = ChunkResume(
-    query_every=10,      # query interval s
-    motion_unit=0.06,    # u: median step of a predicted chunk (normalized)
-    normalizer=action_normalizer("path/to/pretrained_model"),
-    tracked=range(6),    # action dims that are measured joint positions
-)
+executor = ChunkResume(query_every=10, tracked=range(6))  # tracked: joint dims with a measured counterpart
 
 executor.reset()
 obs = robot.reset()
 while not done:
     action = executor.step(lambda: policy(obs), measured=obs["joint_positions"])
     obs = robot.step(action)
+print(executor.summary())
+```
+
+`python examples/quickstart.py` runs the same loop on a toy arm that lags four steps and prints
+
+```console
+restart, query every 10 steps         500 steps    50 queries
+restart, query every 50 steps         328 steps     7 queries
+ChunkResume, query every 10 steps     307 steps    31 queries
+
+307 steps | 31 queries | 31 switches | plan 29, first 1, track 1 | regression median 4.0 steps (100% of queries > 0) | tracking lag median 4.0 steps
+```
+
+**With LeRobot.** `ChunkResumePolicy` replaces `policy.select_action` and leaves the preprocessor and postprocessor of the loop as they are. It works with policies that implement `predict_action_chunk` (ACT, Diffusion, π0, π0.5, SmolVLA) and reads the normalization from the checkpoint, given as a local directory or a Hub repo id.
+
+```python
+from lerobot.policies.act.modeling_act import ACTPolicy
+from lerobot.policies.factory import make_pre_post_processors
+from chunkresume.lerobot import ChunkResumePolicy
+
+policy = ACTPolicy.from_pretrained(repo_id)
+preprocessor, postprocessor = make_pre_post_processors(policy.config, repo_id)
+runner = ChunkResumePolicy.from_pretrained(policy, repo_id, query_every=10, tracked=range(6))
+
+runner.reset()
+while not done:
+    action = postprocessor(runner.select_action(preprocessor(observation)))  # was policy.select_action
+    observation = robot.step(action)
+print(runner.summary())
 ```
 
 <details>
-<summary><b>What your robot needs to provide</b></summary>
+<summary><b>What your robot needs to provide, and the parameters</b></summary>
 <br>
 
 | | |
 |---|---|
 | `policy(obs)` | one chunk of shape `[chunk_length, action_dim]` of **absolute** joint targets |
-| `measured` | the measured joint (and gripper) state in the same layout as the actions |
-| `motion_unit` | calibrate once from a few recorded chunks, see below |
-| `normalizer` | the action normalization of the policy, read from a LeRobot checkpoint or built with `MeanStd` / `Quantiles` |
+| `measured` | the measured joint positions, in the same units as the actions, either in the action layout or only the `tracked` dimensions |
+| `tracked` | the action dimensions that are joint positions with a measured counterpart; grippers are usually left out |
+| `epsilon` | tracking threshold in the units of the tracked joints. The default `0.07` is in **radians**; for joints in degrees use about `4.0` |
+| `motion_unit` | `u`, the median step between consecutive actions in the normalized action space. Left out, it is estimated online from the chunks received; to reproduce the paper, pass the value calibrated on recorded chunks with `chunkresume.motion_unit(chunks, normalizer)` |
+| `normalizer` | the action normalization of the policy, read from a LeRobot checkpoint with `chunkresume.lerobot.action_normalizer` or built with `MeanStd` / `Quantiles` (`Identity` uses raw units) |
 
-```python
-from chunkresume import motion_unit
-u = motion_unit(recorded_chunks, normalizer)
-```
+`executor.decisions` records every query: whether it switched, why, the resume index and the estimated regression and lag.
 
 </details>
 
-See the regression without a robot:
+### When it helps
 
-```console
-$ python examples/quickstart.py
-restart, query every 10 steps         500 steps    50 queries
-restart, query every 50 steps         328 steps     7 queries
-ChunkResume, query every 10 steps     307 steps    31 queries
-```
+- The policy outputs **absolute joint-position targets** that position-controlled joints follow with a lag. Relative or delta actions (for example the end-effector deltas of LIBERO), velocity and torque commands are not supported.
+- Chunks are longer than the execution horizon. ChunkResume searches regressions up to `J = 15` steps, so chunks of at least `s + J` actions leave room to resume; with shorter chunks it switches more often because the current chunk runs out.
+- The measured joint positions are available at every control step.
+- Inference is synchronous in this package. The paper also combines ChunkResume with real-time chunking under asynchronous inference; that implementation is part of our robot stack and not of this release.
 
 ## 🧩 How it works
 
@@ -193,16 +213,17 @@ With asynchronous inference (π0.5, delay of six steps), ChunkResume + RTC succe
 
 ## 🔁 Reproduce the paper
 
-[`benchmarks/`](benchmarks) runs every method of the paper on DuoBench and ALOHA, with the paper checkpoints, seeds and calibrated constants.
+[`benchmarks/`](benchmarks) reproduces the synchronous simulation experiments with the paper checkpoints, seeds and calibrated constants: the main comparison on DuoBench (Table 3), the ALOHA table (Table 4) and the ablation. It needs its own environment (Linux with EGL, CUDA, DuoBench or gym-aloha), described in [`benchmarks/README.md`](benchmarks/README.md) together with the command of every table row.
 
 ```bash
 python -m benchmarks.run --task transfer_gate --policy act --method chunkresume
 python -m benchmarks.run --task transfer_gate --policy act --method fixed:100
-python -m benchmarks.run --task carry_pot --policy pi05 --method chunkresume --tokenizer <gemma>
+python -m benchmarks.run --task carry_pot --policy pi05 --method chunkresume --tokenizer unsloth/gemma-2b
+python -m benchmarks.run --task carry_pot --policy act --method chunkresume::c=0   # an ablation variant
 python -m benchmarks.summarize results/
 ```
 
-The six prior methods are ported in [`benchmarks/baselines`](benchmarks/baselines), and the tests check each port, and ChunkResume itself, step by step against the implementation behind the paper. See [`benchmarks/README.md`](benchmarks/README.md) for the setup and the command of every table row.
+The six prior methods are ported in [`benchmarks/baselines`](benchmarks/baselines), and the tests check each port, and ChunkResume itself, step by step against the implementation behind the paper. The restored-state experiments, the changed actuator gains, asynchronous inference and the real-robot runs are not part of this release.
 
 ## 📂 Repository layout
 
@@ -212,7 +233,7 @@ chunkresume/        the method (numpy only)
   alignment.py      the two time-delay estimates
   normalize.py      LeRobot MEAN_STD / QUANTILES action normalization
   calibrate.py      motion unit u
-  lerobot.py        read the normalizer of a LeRobot checkpoint
+  lerobot.py        LeRobot checkpoint normalizers and the ChunkResumePolicy wrapper
 benchmarks/         DuoBench and ALOHA evaluation of the paper, with the six baselines
 examples/           a dependency-free demonstration of progress regression
 tests/              unit tests and step-by-step comparisons with the paper's implementation

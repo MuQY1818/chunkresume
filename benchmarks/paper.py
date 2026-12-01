@@ -1,4 +1,4 @@
-"""Settings of the paper experiments: checkpoints, query intervals and calibrated constants.
+"""Settings of the paper experiments: checkpoints, execution horizons and calibrated constants.
 
 Every value here was fixed before the held-out evaluation. ``motion_unit`` is the
 median step of a predicted chunk in the normalized action space, measured on
@@ -28,7 +28,7 @@ ALOHA_ACT = {
 # OpenPI checkpoint gs://openpi-assets/checkpoints/pi0_aloha_sim; set PI0_ALOHA_CHECKPOINT to a local copy.
 PI0_ALOHA = os.environ.get("PI0_ALOHA_CHECKPOINT", "~/.cache/openpi/openpi-assets/checkpoints/pi0_aloha_sim")
 
-# Query interval s of ChunkResume (the short horizon of each policy).
+# Execution horizon s of ChunkResume (the short horizon of each policy).
 QUERY_EVERY = {"act": 10, "pi05": 15, "pi0": 10}
 
 # Motion unit u per policy and benchmark.

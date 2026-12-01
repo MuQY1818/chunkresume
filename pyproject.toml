@@ -9,7 +9,13 @@ description = "Resume, don't restart: replanning without progress regression in 
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
-authors = [{ name = "Weijue Bu" }, { name = "Jingfeng Zhang" }]
+authors = [
+  { name = "Weijue Bu" },
+  { name = "Jingfeng Zhang" },
+  { name = "Jilong Wang" },
+  { name = "Qiheng Lyu" },
+  { name = "Xingjun Ma" },
+]
 keywords = ["robotics", "imitation learning", "action chunking", "VLA", "LeRobot"]
 classifiers = [
   "Programming Language :: Python :: 3",
@@ -19,9 +25,9 @@ classifiers = [
 dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
-lerobot = ["safetensors>=0.4"]
+lerobot = ["safetensors>=0.4", "huggingface_hub>=0.24"]
 benchmarks = ["safetensors>=0.4", "scipy>=1.10", "pillow>=10", "huggingface_hub>=0.24"]
-dev = ["pytest>=7", "ruff>=0.5"]
+dev = ["pytest>=7", "ruff>=0.5", "torch>=2.0"]
 
 [project.urls]
 Homepage = "https://muqy1818.github.io/chunkresume"

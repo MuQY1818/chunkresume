@@ -1,7 +1,7 @@
 """Progress regression in thirty lines, and how ChunkResume removes it.
 
-A one-dimensional arm follows its command four steps late, as a position
-servomotor does. The policy plans a straight path to the goal starting from the
+A one-dimensional arm follows its command four steps late, as a position-controlled
+actuator does. The policy plans a straight path to the goal starting from the
 measured arm, so every new chunk starts four steps behind the command. Restarting
 each chunk at its first action moves the command back at every switch.
 
@@ -29,7 +29,12 @@ def episode(executor) -> int:
 for name, executor in [
     ("restart, query every 10 steps", FixedHorizon(10)),
     ("restart, query every 50 steps", FixedHorizon(50)),
+    # c=0 switches at every query: the plan of this toy policy never changes, so the default c=6 would
+    # simply keep the first chunk. On a real policy keep the default.
     ("ChunkResume, query every 10 steps", ChunkResume(10, motion_unit=1.0, c=0)),
 ]:
     steps = episode(executor)
     print(f"{name:36s} {steps:4d} steps   {executor.n_queries:3d} queries")
+
+print()
+print(executor.summary())  # what ChunkResume found: switches, regression and lag

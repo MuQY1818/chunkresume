@@ -1,4 +1,4 @@
-"""The adaptive-horizon methods compared in Table I, with the parameters used in the paper.
+"""The adaptive-horizon methods compared in the main comparison table (Table 3 of the paper), with the parameters used in the paper.
 
 Parameters are the published defaults or were calibrated on seeds that are disjoint from
 the evaluation seeds: PACE's prominence from demonstrations, AAC's magnitude floor and TDHD's

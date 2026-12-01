@@ -16,6 +16,8 @@ import numpy as np
 class Normalizer(Protocol):
     def __call__(self, actions: np.ndarray) -> np.ndarray: ...
 
+    def inverse(self, values: np.ndarray) -> np.ndarray: ...
+
 
 @dataclass(frozen=True)
 class Identity:
@@ -23,6 +25,9 @@ class Identity:
 
     def __call__(self, actions: np.ndarray) -> np.ndarray:
         return np.asarray(actions, dtype=np.float64)
+
+    def inverse(self, values: np.ndarray) -> np.ndarray:
+        return np.asarray(values, dtype=np.float64)
 
 
 @dataclass(frozen=True)
@@ -44,6 +49,9 @@ class MeanStd:
 
     def __call__(self, actions: np.ndarray) -> np.ndarray:
         return (np.asarray(actions, dtype=np.float64) - self.mean) / self.std
+
+    def inverse(self, values: np.ndarray) -> np.ndarray:
+        return np.asarray(values, dtype=np.float64) * self.std + self.mean
 
 
 @dataclass(frozen=True)
@@ -67,3 +75,8 @@ class Quantiles:
         span = self.q99 - self.q01
         span = np.where(span == 0.0, 1e-8, span)
         return 2.0 * (np.asarray(actions, dtype=np.float64) - self.q01) / span - 1.0
+
+    def inverse(self, values: np.ndarray) -> np.ndarray:
+        span = self.q99 - self.q01
+        span = np.where(span == 0.0, 1e-8, span)
+        return (np.asarray(values, dtype=np.float64) + 1.0) * span / 2.0 + self.q01

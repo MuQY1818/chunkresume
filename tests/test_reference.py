@@ -1,7 +1,7 @@
 """ChunkResume reproduces the reference implementation used for the paper, bit for bit.
 
 Each fixture is a closed-loop run of the paper's research executor on a lagging
-16-dimensional servo system: the chunks it received, the joint positions it
+16-dimensional system of lagging joints: the chunks it received, the joint positions it
 measured, the actions it sent and its decision at every query.
 """
 
