@@ -68,7 +68,7 @@ The same four parameters (`w = 10`, `J = 15`, `c = 6`, `ε = 0.07 rad`) are used
 <td width="50%" valign="top">
 
 **📈&nbsp; Higher success than every alternative**<br>
-On five bimanual DuoBench tasks, ACT with ChunkResume succeeds in 79 of 250 held-out episodes, against 62 for the best fixed horizon and 56 for the best prior method.
+On five bimanual DuoBench tasks, ACT with ChunkResume succeeds in 79 of 250 test episodes, against 62 for the best fixed horizon and 56 for the best prior method.
 
 </td>
 <td width="50%" valign="top">
@@ -172,8 +172,8 @@ The resume index follows from the first rule that applies.
 | Condition | Resume index | `Decision.reason` |
 |---|---|---|
 | fewer than `s` actions of the current chunk are left | `clip(δ, 0, J)` | `forced` |
-| `r_track > ε`: the arm did not follow (load, contact) | `clip(δ, 0, ℓ + 1)` | `track` |
-| `r_plan > c·u`: the plan changed | `clip(δ, 0, J)` | `plan` |
+| `r_track > ε`: tracking loss (e.g., under a heavy load) | `clip(δ, 0, ℓ + 1)` | `track` |
+| `r_plan > c·u`: plan change | `clip(δ, 0, J)` | `plan` |
 | otherwise: the new chunk only repeats the current one | keep the current chunk | `keep` |
 
 Every query is recorded in `executor.decisions` together with the estimates behind it, so you can see on your own robot why each switch happened.
@@ -182,13 +182,13 @@ Every query is recorded in `executor.decisions` together with the estimates behi
 <summary><b>Why does a restart repeat commanded actions?</b></summary>
 <br>
 
-The policy is queried with the observed arm state, and a position actuator reaches a command only a few control steps after it was sent. The new chunk is therefore planned from where the arm *is*, while the command has already moved on. Its first actions repeat motion that was already commanded, so restarting it sets the progress back by the tracking lag. A short horizon pays this at every switch, which is why it can be slower than a long one even at zero inference latency. Resuming at the regression `δ` keeps the progress, and the tracking check makes sure that the arm can actually follow before the command runs ahead.
+The policy is queried with the observed arm state, and a position actuator reaches a command only a few control steps after it was sent. The new chunk is therefore planned from where the arm *is*, while the command has already moved on. Its first actions repeat movement that was already commanded, so restarting it sets the progress back by the tracking lag. A short horizon pays this at every switch, which is why it can be slower than a long one even at zero inference latency. Resuming at the regression `δ` keeps the progress, and the tracking check makes sure that the arm can actually follow before the command runs ahead.
 
 </details>
 
 ## 📊 Results
 
-Successes within the benchmark step limit on held-out seeds, out of 250 episodes per policy (five DuoBench tasks × 50).
+Successes within the benchmark step limit on test seeds, out of 250 episodes per policy (five DuoBench tasks × 50).
 
 | Method | ACT | π0.5 |
 |---|:-:|:-:|

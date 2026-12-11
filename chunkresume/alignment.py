@@ -6,10 +6,10 @@ shift at which they agree best together with the distance left after the shift
 
 * :func:`align_chunks` slides the new chunk along the current chunk. The shift
   ``delta`` is the number of steps by which the new chunk starts behind the
-  current command, and ``r_plan`` tells whether the plan changed (Eq. 3).
+  current command, and ``r_plan`` tells whether the plan changed (Eq. 2).
 * :func:`align_tracking` slides the recent commands along the measured joint
   positions. The shift is the tracking lag, and ``r_track`` tells whether the
-  arm followed its commands (Eq. 4).
+  arm followed its commands (Eq. 3).
 """
 
 from __future__ import annotations

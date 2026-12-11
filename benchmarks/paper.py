@@ -1,6 +1,6 @@
 """Settings of the paper experiments: checkpoints, execution horizons and calibrated constants.
 
-Every value here was fixed before the held-out evaluation. ``motion_unit`` is the
+Every value here was fixed before the test evaluation. ``motion_unit`` is the
 median step of a predicted chunk in the normalized action space, measured on
 calibration recordings from separate seeds (``chunkresume.motion_unit``).
 """

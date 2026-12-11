@@ -39,7 +39,7 @@ For ALOHA, `pip install -r benchmarks/requirements-aloha.txt`. π0 runs in
 
 Episodes use the benchmark step limit of each task (`envs.py`) and continue for
 300 more steps, so that a slow success and a failure can be told apart. A
-success counts only within the step limit. Seeds 2200–2249 are the held-out
+success counts only within the step limit. Seeds 2200–2249 are the test
 seeds of the main comparison table. π0.5 draws the noise of query `i` of episode `seed` from a
 generator seeded with `seed * 1000003 + i`, so every method sees the same chunk
 at the same query.
