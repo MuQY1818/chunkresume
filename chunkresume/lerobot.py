@@ -8,8 +8,9 @@ The normalizer helpers need ``safetensors`` (``pip install "chunkresume[lerobot]
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -153,7 +154,7 @@ class ChunkResumePolicy:
         tracked: Sequence[int] | slice | None = None,
         state_key: str = STATE,
         **kwargs: Any,
-    ) -> "ChunkResumePolicy":
+    ) -> ChunkResumePolicy:
         """Build the runner with the normalizers of the checkpoint ``pretrained`` (directory or Hub repo id).
 
         ``kwargs`` go to :class:`ChunkResume` (``c``, ``epsilon``, ``max_shift``, ``window``).

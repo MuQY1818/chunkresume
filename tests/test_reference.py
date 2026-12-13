@@ -13,7 +13,7 @@ import pytest
 import chunkresume as cr
 
 FIXTURES = sorted((Path(__file__).parent / "fixtures").glob("*.npz"))
-JOINTS = list(range(0, 7)) + list(range(8, 15))
+JOINTS = list(range(7)) + list(range(8, 15))
 
 
 def replay(f):

@@ -9,7 +9,7 @@ def ramp(n, start=0.0, dim=3):
 
 def test_recovers_regression():
     current = ramp(50)
-    for delta in range(0, 8):
+    for delta in range(8):
         new = ramp(50, start=20 - delta)  # the new chunk starts delta steps behind index 20
         result = align_chunks(new, current, pointer=20)
         assert result.delta == delta
@@ -33,7 +33,7 @@ def test_tie_prefers_small_then_positive_shift():
 
 def test_tracking_lag_and_residual():
     commands = ramp(40)
-    for lag in range(0, 6):
+    for lag in range(6):
         measured = np.vstack([commands[:1].repeat(lag, 0), commands[: len(commands) - lag]])
         result = align_tracking(commands, measured)
         assert result.lag == lag

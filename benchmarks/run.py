@@ -47,7 +47,7 @@ def run_episode(env, policy, executor, seed: int, max_steps: int, extra_steps: i
     executor.reset()
     steps, done, started = 0, False, time.perf_counter()
     while not done and steps < max_steps + extra_steps:
-        action = executor.step(lambda: policy(obs), measured=obs.state)
+        action = executor.step(lambda obs=obs: policy(obs), measured=obs.state)
         obs, done = env.step(action)
         steps += 1
     success = bool(obs.success)

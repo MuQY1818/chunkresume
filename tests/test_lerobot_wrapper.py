@@ -6,7 +6,7 @@ import pytest
 import chunkresume as cr
 
 torch = pytest.importorskip("torch")
-from chunkresume.lerobot import ChunkResumePolicy  # noqa: E402
+from chunkresume.lerobot import ChunkResumePolicy
 
 DIM, LAG, CHUNK = 3, 4, 40
 
@@ -55,7 +55,7 @@ class FakePolicy:
 def test_policy_wrapper_matches_executor():
     actions = cr.MeanStd(np.array([1.0, -2.0, 0.5]), np.array([2.0, 0.5, 1.0]))
     state = cr.MeanStd(np.array([0.0, 1.0, 0.0]), np.array([3.0, 1.0, 0.5]))
-    settings = dict(normalizer=actions, epsilon=None)
+    settings = {"normalizer": actions, "epsilon": None}
 
     arm = LaggingArm()
     policy = FakePolicy(arm, actions, state)
@@ -76,7 +76,7 @@ def test_policy_wrapper_matches_executor():
     expected = []
     for _ in range(120):
         chunk = actions.inverse(actions(reference_arm.plan()).astype(np.float32))
-        action = reference.step(lambda: chunk, measured=reference_arm.joints)
+        action = reference.step(lambda chunk=chunk: chunk, measured=reference_arm.joints)
         reference_arm.send(action)
         expected.append(action)
     np.testing.assert_allclose(sent, expected, atol=1e-4)
@@ -93,7 +93,7 @@ def test_measured_may_hold_only_tracked_dimensions():
         it = iter(chunks)
         for t in range(20):
             measured = np.full(4, t - 3.0)
-            executor.step(lambda: next(it), measured=measured if layout == "full" else measured[[0, 2]])
+            executor.step(it.__next__, measured=measured if layout == "full" else measured[[0, 2]])
         runs.append([(d.resume_index, d.lag) for d in executor.decisions])
     assert runs[0] == runs[1]
     with pytest.raises(ValueError, match="measured has 3 values"):
@@ -153,7 +153,7 @@ def test_unsupported_configurations_are_rejected(tmp_path):
     with pytest.raises(ValueError, match="relative actions"):
         ChunkResumePolicy.from_pretrained(None, _checkpoint(tmp_path, {"ACTION": "MEAN_STD"}, stats, relative=True),
                                           query_every=10)
-    for config in (dict(n_obs_steps=2), dict(use_visual_memory=True), dict(adapt_to_pi_aloha=True)):
+    for config in ({"n_obs_steps": 2}, {"use_visual_memory": True}, {"adapt_to_pi_aloha": True}):
         with pytest.raises(ValueError, match="does not support"):
             ChunkResumePolicy(SimpleNamespace(config=SimpleNamespace(**config)), cr.ChunkResume(10),
                               action_normalizer=cr.Identity(), state_normalizer=None)

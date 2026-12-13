@@ -38,14 +38,14 @@ def synthetic_query(rng: np.random.Generator, length: int, n: int) -> dict:
     logits[:, int(rng.integers(5, length)) :] -= rng.uniform(0, 10)
     attention = np.exp(logits) / np.exp(logits).sum(axis=1, keepdims=True)
     f32 = np.float32
-    return dict(
-        chunk=chunk.astype(f32),
-        samples=samples.astype(f32),
-        other=other.astype(f32),
-        velocity=velocity,
-        scores=scores,
-        attention=attention,
-    )
+    return {
+        "chunk": chunk.astype(f32),
+        "samples": samples.astype(f32),
+        "other": other.astype(f32),
+        "velocity": velocity,
+        "scores": scores,
+        "attention": attention,
+    }
 
 
 class FakePolicy:

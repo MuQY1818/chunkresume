@@ -13,6 +13,7 @@ import torch
 from lerobot.configs import FeatureType
 from lerobot.policies.pi05.modeling_pi05 import make_att_2d_masks
 from lerobot.utils.constants import ACTION, OBS_LANGUAGE_ATTENTION_MASK, OBS_LANGUAGE_TOKENS
+from typing_extensions import Self
 
 
 class Recorder:
@@ -45,12 +46,12 @@ def _repeat(batch: dict, copies: int) -> dict:
 def _denoise(policy, batch: dict, noise: torch.Tensor, recorder: Recorder | None) -> torch.Tensor:
     """Euler sampling from ``noise`` (time 1 -> 0) in the model's normalized space."""
     model = policy.model
-    images, img_masks = policy._preprocess_images(batch)  # noqa: SLF001
+    images, img_masks = policy._preprocess_images(batch)
     prefix_embs, prefix_pad_masks, prefix_att_masks = model.embed_prefix(
         images, img_masks, batch[OBS_LANGUAGE_TOKENS], batch[OBS_LANGUAGE_ATTENTION_MASK]
     )
-    attention = model._prepare_attention_masks_4d(make_att_2d_masks(prefix_pad_masks, prefix_att_masks))  # noqa: SLF001
-    model.paligemma_with_expert.paligemma.model.language_model.config._attn_implementation = "eager"  # noqa: SLF001
+    attention = model._prepare_attention_masks_4d(make_att_2d_masks(prefix_pad_masks, prefix_att_masks))
+    model.paligemma_with_expert.paligemma.model.language_model.config._attn_implementation = "eager"
     _, past_key_values = model.paligemma_with_expert.forward(
         attention_mask=attention,
         position_ids=torch.cumsum(prefix_pad_masks, dim=1) - 1,
@@ -72,7 +73,7 @@ def _denoise(policy, batch: dict, noise: torch.Tensor, recorder: Recorder | None
 
 def _unnormalize(postprocess, actions: torch.Tensor) -> torch.Tensor:
     step = next(s for s in postprocess.steps if ACTION in (getattr(s, "_tensor_stats", None) or {}))
-    return step._apply_transform(actions, ACTION, FeatureType.ACTION, inverse=True)  # noqa: SLF001
+    return step._apply_transform(actions, ACTION, FeatureType.ACTION, inverse=True)
 
 
 def sample(policy, noise: torch.Tensor, *, recorder: Recorder | None = None, micro_batch: int = 8) -> torch.Tensor:
@@ -104,7 +105,7 @@ class AttentionProbe:
         self.matrix: np.ndarray | None = None
         self._handles, self._maps, self._count = [], [], 0
 
-    def __enter__(self) -> AttentionProbe:
+    def __enter__(self) -> Self:
         self._handles = [
             layer.self_attn.register_forward_hook(self._hook, with_kwargs=True) for layer in self.model.layers
         ]

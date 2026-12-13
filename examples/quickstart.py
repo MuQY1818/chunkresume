@@ -20,7 +20,7 @@ def episode(executor) -> int:
     executor.reset()
     for t in range(2000):
         arm = commands[-LAG]  # where the arm is: the command of LAG steps ago
-        action = executor.step(lambda: np.minimum(arm + np.arange(CHUNK), GOAL)[:, None], measured=np.array([arm]))
+        action = executor.step(lambda arm=arm: np.minimum(arm + np.arange(CHUNK), GOAL)[:, None], measured=np.array([arm]))
         commands.append(float(action[0]))
         if commands[-LAG] >= GOAL:
             return t + 1

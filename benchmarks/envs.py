@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib
 import os
 from dataclasses import dataclass
+from typing import ClassVar
 
 import numpy as np
 
@@ -57,8 +58,8 @@ class DuoBench:
 
     cameras = ("head", "left_wrist", "right_wrist")
     image_size = (224, 224)
-    joint_dims = tuple(range(0, 7)) + tuple(range(8, 15))
-    arms = {"left": slice(0, 8), "right": slice(8, 16)}  # joints, then the gripper
+    joint_dims = tuple(range(7)) + tuple(range(8, 15))
+    arms: ClassVar[dict[str, slice]] = {"left": slice(0, 8), "right": slice(8, 16)}  # joints, then the gripper
 
     def __init__(self, task: str) -> None:
         os.environ.setdefault("MUJOCO_GL", "egl")
@@ -126,8 +127,8 @@ class Aloha:
 
     cameras = ("top",)
     image_size = None  # native 480 x 640, as in the training data
-    joint_dims = tuple(range(0, 6)) + tuple(range(7, 13))
-    arms = {"left": slice(0, 7), "right": slice(7, 14)}  # joints, then the gripper
+    joint_dims = tuple(range(6)) + tuple(range(7, 13))
+    arms: ClassVar[dict[str, slice]] = {"left": slice(0, 7), "right": slice(7, 14)}  # joints, then the gripper
 
     def __init__(self, task: str) -> None:
         os.environ.setdefault("MUJOCO_GL", "egl")
