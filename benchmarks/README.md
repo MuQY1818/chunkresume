@@ -55,9 +55,13 @@ python -m benchmarks.run --task transfer_gate --policy act --method chunkresume 
 
 The checkpoints were saved for CUDA. On other devices `policies.py` loads the
 weights on the CPU, moves them to the device and points the LeRobot preprocessor
-at it. π0.5 noise is drawn on the device when its backend provides a seeded
-generator and on the CPU otherwise, so it is reproducible on each device but
-differs from the CUDA noise of the paper.
+at it (LeRobot logs a harmless `Device 'cuda' is not available` warning during
+the initial CPU load, and π0.5's CPU-to-MUSA transfer takes longer on startup).
+`envs.py` also raises MuJoCo's `offwidth`/`offheight` to at least `1280×720`,
+because `mjr_resizeOffscreen` is a silent no-op on Moore Threads EGL drivers
+when `rcs-core` compiles with its `640×480` default. π0.5 noise is drawn on the
+device when its backend provides a seeded generator (true on `torch_musa 2.9.1`)
+and on the CPU otherwise.
 
 For ALOHA, `pip install -r benchmarks/requirements-aloha.txt`. π0 runs in
 [OpenPI](https://github.com/Physical-Intelligence/openpi); set

@@ -66,6 +66,21 @@ class DuoBench:
         import gymnasium as gym
         from rcs.envs.base import ControlMode, RelativeTo
         from rcs.sim import SimConfig
+        from rcs.sim.composer import ModelComposer
+
+        # DuoBench renders 1280x720 frames while rcs-core defaults to 640x480. On Moore Threads
+        # EGL drivers mjr_resizeOffscreen is a no-op, leaving the top and right 2/3 black.
+        if not getattr(ModelComposer.get_model, "_min_offscreen", False):
+            orig_get_model = ModelComposer.get_model
+
+            def get_model(composer, *args, **kwargs):
+                model = orig_get_model(composer, *args, **kwargs)
+                model.vis.global_.offwidth = max(int(model.vis.global_.offwidth), 1280)
+                model.vis.global_.offheight = max(int(model.vis.global_.offheight), 720)
+                return model
+
+            get_model._min_offscreen = True
+            ModelComposer.get_model = get_model
 
         self.task = DUOBENCH_TASKS[task]
         module = importlib.import_module(f"duobench.tasks.{task}")
