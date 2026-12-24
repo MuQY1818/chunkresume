@@ -16,7 +16,7 @@ authors = [
   { name = "Qiheng Lyu" },
   { name = "Xingjun Ma" },
 ]
-keywords = ["robotics", "imitation learning", "action chunking", "VLA", "LeRobot"]
+keywords = ["robotics", "imitation learning", "action chunking", "VLA", "LeRobot", "CUDA", "MUSA"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",

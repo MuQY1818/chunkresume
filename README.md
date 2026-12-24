@@ -13,6 +13,12 @@
 
 <sup>†</sup>Corresponding author
 
+<br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/riseai_lab_dark.svg">
+  <img src="assets/riseai_lab_light.svg" width="150" alt="RISE-AI Lab">
+</picture>
+
 <p>
 <a href="https://muqy1818.github.io/chunkresume"><img src="https://img.shields.io/badge/Project-Page-1f3b73?style=for-the-badge&logo=githubpages&logoColor=white" alt="Project page"></a>
 <a href="#"><img src="https://img.shields.io/badge/arXiv-coming_soon-b31b1b?style=for-the-badge&logo=arxiv&logoColor=white" alt="arXiv"></a>
@@ -20,6 +26,7 @@
 <p>
 <a href="https://github.com/huggingface/lerobot"><img src="https://img.shields.io/badge/LeRobot-ACT_%7C_%CF%800.5-ffb000?style=flat-square&logo=huggingface&logoColor=white" alt="LeRobot ACT and pi0.5"></a>
 <img src="https://img.shields.io/badge/python-3.10+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
+<img src="https://img.shields.io/badge/GPU-CUDA_%7C_MUSA-76b900?style=flat-square&logo=nvidia&logoColor=white" alt="CUDA and MUSA">
 <img src="https://img.shields.io/badge/core-numpy_only-013243?style=flat-square&logo=numpy&logoColor=white" alt="numpy only">
 <img src="https://img.shields.io/badge/training-none-d0652c?style=flat-square" alt="no training">
 <img src="https://img.shields.io/badge/overhead-0.15_ms_%2F_query-5d6d7e?style=flat-square" alt="0.15 ms per query">
@@ -132,6 +139,14 @@ while not done:
 print(runner.summary())
 ```
 
+**On NVIDIA and Moore Threads GPUs.** The executor itself runs on the CPU in numpy and costs about 0.15 ms per query. `ChunkResumePolicy` returns each action on the device of the policy output, so the policy can stay on any PyTorch device. For a Moore Threads GPU, install the PyTorch build and [torch_musa](https://github.com/MooreThreads/torch_musa) of the MUSA SDK and move the policy as usual:
+
+```python
+import torch_musa  # registers the "musa" device
+
+policy = ACTPolicy.from_pretrained(repo_id).to("musa")  # or "cuda"
+```
+
 <details>
 <summary><b>What your robot needs to provide, and the parameters</b></summary>
 <br>
@@ -214,13 +229,14 @@ With asynchronous inference (π0.5, delay of six steps), ChunkResume + RTC succe
 
 ## 🔁 Reproduce the paper
 
-[`benchmarks/`](benchmarks) reproduces the synchronous simulation experiments with the paper checkpoints, seeds and calibrated constants: the main comparison on DuoBench (Table 3), the ALOHA table (Table 4) and the ablation. It needs its own environment (Linux with EGL, CUDA, DuoBench or gym-aloha), described in [`benchmarks/README.md`](benchmarks/README.md) together with the command of every table row.
+[`benchmarks/`](benchmarks) reproduces the synchronous simulation experiments with the paper checkpoints, seeds and calibrated constants: the main comparison on DuoBench (Table 3), the ALOHA table (Table 4) and the ablation. It needs its own environment (Linux with EGL, an NVIDIA GPU with CUDA or a Moore Threads GPU with MUSA, DuoBench or gym-aloha), described in [`benchmarks/README.md`](benchmarks/README.md) together with the command of every table row.
 
 ```bash
 python -m benchmarks.run --task transfer_gate --policy act --method chunkresume
 python -m benchmarks.run --task transfer_gate --policy act --method fixed:100
 python -m benchmarks.run --task carry_pot --policy pi05 --method chunkresume --tokenizer unsloth/gemma-2b
 python -m benchmarks.run --task carry_pot --policy act --method chunkresume::c=0   # an ablation variant
+python -m benchmarks.run --task transfer_gate --policy act --method chunkresume --device musa   # Moore Threads GPU
 python -m benchmarks.summarize results/
 ```
 

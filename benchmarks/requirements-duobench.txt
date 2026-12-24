@@ -3,6 +3,7 @@
 #   pip install --index-url https://download.pytorch.org/whl/cu128 torch==2.10.0 torchvision==0.25.0 torchcodec==0.10.0
 #   pip install -r benchmarks/requirements-duobench.txt
 #   pip install --no-deps duobench==0.1.2 rcs-core==0.7.3
+# Moore Threads GPUs (MUSA): install the torch_musa build of PyTorch instead, see benchmarks/README.md.
 lerobot[transformers-dep] @ git+https://github.com/huggingface/lerobot.git@c8ce413d738da15a2eed2d0832315779ea28cbf9
 mujoco==3.10.0
 pin==3.7.0

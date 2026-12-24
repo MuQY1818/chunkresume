@@ -8,6 +8,7 @@ itself is the `chunkresume` package; everything here is evaluation code.
 |---|---|
 | `envs.py` | DuoBench and gym-aloha behind one interface |
 | `policies.py` | ACT and π0.5 (LeRobot), π0 (OpenPI), with reproducible π0.5 noise |
+| `device.py` | device selection: CUDA, MUSA or CPU |
 | `pi05_sampler.py` | the π0.5 sampler with the hooks that the π0.5 baselines read |
 | `methods.py` | build an executor from a method name |
 | `paper.py` | checkpoints, revisions, execution horizons and motion units of the paper |
@@ -31,6 +32,33 @@ are downloaded from Hugging Face at the revisions in `paper.py`. π0.5 names the
 gated PaliGemma repository for its tokenizer; pass the public copy of the Gemma
 tokenizer instead, `--tokenizer unsloth/gemma-2b` (a Hub id or a local path).
 
+### GPU
+
+`--device` selects where ACT and π0.5 run. The default `auto` takes an NVIDIA GPU
+if CUDA is available, then a Moore Threads GPU if MUSA is available, then the CPU;
+`cuda`, `cuda:1`, `musa`, `musa:0` and `cpu` choose one explicitly. The paper's
+results were obtained with CUDA.
+
+For a Moore Threads GPU (MUSA), skip the CUDA wheels above and install the
+PyTorch and [torch_musa](https://github.com/MooreThreads/torch_musa) wheels that
+match your MUSA SDK (from the torch_musa release page or the MUSA PyTorch Docker
+image), then the rest as above:
+
+```bash
+python -c "import torch, torch_musa; print(torch.musa.is_available())"   # True
+pip freeze | grep -E "^(torch|torchvision|torch_musa)==" > musa-constraints.txt   # keep the MUSA builds
+pip install -r benchmarks/requirements-duobench.txt -c musa-constraints.txt
+pip install --no-deps duobench==0.1.2 rcs-core==0.7.3
+pip install -e .
+python -m benchmarks.run --task transfer_gate --policy act --method chunkresume --device musa
+```
+
+The checkpoints were saved for CUDA. On other devices `policies.py` loads the
+weights on the CPU, moves them to the device and points the LeRobot preprocessor
+at it. π0.5 noise is drawn on the device when its backend provides a seeded
+generator and on the CPU otherwise, so it is reproducible on each device but
+differs from the CUDA noise of the paper.
+
 For ALOHA, `pip install -r benchmarks/requirements-aloha.txt`. π0 runs in
 [OpenPI](https://github.com/Physical-Intelligence/openpi); set
 `PI0_ALOHA_CHECKPOINT` to the `pi0_aloha_sim` checkpoint.
@@ -45,7 +73,7 @@ generator seeded with `seed * 1000003 + i`, so every method sees the same chunk
 at the same query.
 
 Simulation and seeding are deterministic, but GPU inference is not bit-exact
-across hardware, drivers or library versions, and can even differ in the last
+across hardware (CUDA or MUSA), drivers or library versions, and can even differ in the last
 float32 bit between processes on the same GPU. Such a difference grows in closed
 loop, so single episodes can end differently from ours. Success counts over 50
 seeds should agree within the paired intervals that `summarize.py` reports.

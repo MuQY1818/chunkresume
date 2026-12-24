@@ -6,7 +6,7 @@ import pytest
 import chunkresume as cr
 
 torch = pytest.importorskip("torch")
-from chunkresume.lerobot import ChunkResumePolicy
+from chunkresume.lerobot import ChunkResumePolicy  # noqa: E402
 
 DIM, LAG, CHUNK = 3, 4, 40
 

@@ -74,7 +74,9 @@ def main(argv=None) -> None:
     parser.add_argument("--extra-steps", type=int, default=300)
     parser.add_argument("--checkpoint", help="policy directory (default: the paper checkpoint, see paper.py)")
     parser.add_argument("--tokenizer", help="local Gemma tokenizer for pi0.5 (the checkpoint names a gated repo)")
-    parser.add_argument("--device", default="cuda")
+    parser.add_argument(
+        "--device", default="auto", help="auto | cuda[:i] | musa[:i] (Moore Threads, needs torch_musa) | cpu"
+    )
     parser.add_argument("--out", type=Path, default=Path("results"))
     args = parser.parse_args(argv)
 

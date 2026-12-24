@@ -8,6 +8,9 @@ of shape ``[chunk_length, action_dim]``.
 pi0.5 samples from noise. To make runs reproducible and to give every executor
 the same chunk at the same query, the noise of query ``i`` in episode ``seed`` is
 drawn from a generator seeded with ``(seed * 1000003 + i) mod 2^31``.
+
+``device`` is ``auto``, ``cuda[:i]``, ``musa[:i]`` (Moore Threads, through
+``torch_musa``) or ``cpu``; see :mod:`benchmarks.device`.
 """
 
 from __future__ import annotations
@@ -16,29 +19,38 @@ from pathlib import Path
 
 import numpy as np
 
+from . import device as devices
 from .envs import Observation
 
 
 def query_noise(seed: int, index: int, shape: tuple[int, ...], device):
-    import torch
+    return devices.randn(shape, (int(seed) * 1000003 + int(index)) & 0x7FFFFFFF, device)
 
-    generator = torch.Generator(device=device)
-    generator.manual_seed((int(seed) * 1000003 + int(index)) & 0x7FFFFFFF)
-    return torch.randn(shape, generator=generator, device=device, dtype=torch.float32)
+
+def _has_step(checkpoint: Path, name: str) -> bool:
+    import json
+
+    path = checkpoint / "policy_preprocessor.json"
+    return path.exists() and any(s.get("registry_name") == name for s in json.loads(path.read_text()).get("steps", []))
 
 
 class LeRobotPolicy:
-    def __init__(self, checkpoint: str | Path, device: str = "cuda", tokenizer: str | None = None, image_size=None):
+    def __init__(self, checkpoint: str | Path, device: str = "auto", tokenizer: str | None = None, image_size=None):
         import torch
         from lerobot.configs.policies import PreTrainedConfig
         from lerobot.policies.factory import get_policy_class, make_pre_post_processors
 
+        device = devices.resolve(device)
         self.torch = torch
         self.checkpoint = Path(checkpoint)
         config = PreTrainedConfig.from_pretrained(str(checkpoint))
-        config.device = device
+        # LeRobot loads the weights on config.device. Backends it does not know (MUSA) load on the CPU first.
+        config.device = "cpu" if device.startswith("musa") else device
         self.kind = config.type
-        overrides = None
+        overrides = {}
+        if not device.startswith("cuda") and _has_step(self.checkpoint, "device_processor"):
+            # The saved preprocessor moves inputs to CUDA; send them to the chosen device instead.
+            overrides["device_processor"] = {"device": device}
         if self.kind == "act":
             config.use_amp = device.startswith("cuda")
         elif self.kind == "pi05":
@@ -47,11 +59,12 @@ class LeRobotPolicy:
             torch.set_float32_matmul_precision("high")
             if tokenizer is not None:
                 # The checkpoint names a gated PaliGemma repo; its tokenizer is the Gemma one.
-                overrides = {"tokenizer_processor": {"tokenizer_name": str(tokenizer)}}
+                overrides["tokenizer_processor"] = {"tokenizer_name": str(tokenizer)}
         self.policy = get_policy_class(config.type).from_pretrained(str(checkpoint), config=config)
+        config.device = device
         self.policy.to(device).eval()
         self.preprocess, self.postprocess = make_pre_post_processors(
-            policy_cfg=config, pretrained_path=str(checkpoint), preprocessor_overrides=overrides
+            policy_cfg=config, pretrained_path=str(checkpoint), preprocessor_overrides=overrides or None
         )
         self.config = config
         self.device = device
