@@ -13,12 +13,6 @@
 
 <sup>†</sup>Corresponding to Jingfeng Zhang <a href="mailto:zjf@fudan.edu.cn">&lt;zjf@fudan.edu.cn&gt;</a>
 
-<br>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/riseai_lab_dark.svg">
-  <img src="assets/riseai_lab_light.svg" width="150" alt="RISE-AI Lab">
-</picture>
-
 <p>
 <img src="https://img.shields.io/badge/python-3.10+-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+">
 <img src="https://img.shields.io/badge/PyTorch-CUDA_%7C_MUSA-ee4c2c?style=flat-square&logo=pytorch&logoColor=white" alt="PyTorch on CUDA and MUSA">
@@ -290,6 +284,7 @@ tests/              unit tests and step-by-step comparisons with the paper's imp
 
 ## Acknowledgements
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/riseai_lab_dark.svg"><img src="assets/riseai_lab_light.svg" align="right" width="108" alt="RISE-AI Lab"></picture>
 We build on [DuoBench](https://huggingface.co/RobotControlStack), [LeRobot](https://github.com/huggingface/lerobot), [OpenPI](https://github.com/Physical-Intelligence/openpi) and [gym-aloha](https://github.com/huggingface/gym-aloha), and we thank their authors for releasing code and checkpoints.
 
 <div align="center">
