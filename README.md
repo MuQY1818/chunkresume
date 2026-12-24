@@ -287,7 +287,6 @@ tests/              unit tests and step-by-step comparisons with the paper's imp
 We build on [DuoBench](https://huggingface.co/RobotControlStack), [LeRobot](https://github.com/huggingface/lerobot), [OpenPI](https://github.com/Physical-Intelligence/openpi) and [gym-aloha](https://github.com/huggingface/gym-aloha), and we thank their authors for releasing code and checkpoints.
 
 <div align="center">
-<br>
 <sub>Released under the <a href="LICENSE">Apache 2.0 license</a>.</sub>
 </div>
 
