@@ -2,9 +2,10 @@
 
 import pytest
 
+from benchmarks import device as devices
+from benchmarks.policies import query_noise
+
 torch = pytest.importorskip("torch")
-from benchmarks import device as devices  # noqa: E402
-from benchmarks.policies import query_noise  # noqa: E402
 
 
 def test_resolve_cpu_and_auto():

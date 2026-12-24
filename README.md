@@ -175,6 +175,8 @@ policy = ACTPolicy.from_pretrained(repo_id).to("musa")  # or "cuda"
 
 <p align="center"><img src="assets/method.webp" width="100%" alt="ChunkResume overview"></p>
 
+<sub>The diagram uses the paper's notation: `i` for the next action index, `H` for chunk length, `λ̂` for the tracking lag, and `D(δ̂)/u` for the normalized plan residual compared against `c`. In the code, `Decision.r_plan` is unscaled and compared against `c * motion_unit`.</sub>
+
 At each query, with `p` the index of the next action of the current chunk, ChunkResume runs two time-delay estimates.
 
 | Alignment | Slides | Shift | Residual |
