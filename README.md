@@ -284,10 +284,13 @@ tests/              unit tests and step-by-step comparisons with the paper's imp
 
 ## Acknowledgements
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/riseai_lab_dark.svg"><img src="assets/riseai_lab_light.svg" align="right" width="108" alt="RISE-AI Lab"></picture>
 We build on [DuoBench](https://huggingface.co/RobotControlStack), [LeRobot](https://github.com/huggingface/lerobot), [OpenPI](https://github.com/Physical-Intelligence/openpi) and [gym-aloha](https://github.com/huggingface/gym-aloha), and we thank their authors for releasing code and checkpoints.
 
 <div align="center">
 <br>
 <sub>Released under the <a href="LICENSE">Apache 2.0 license</a>.</sub>
 </div>
+
+<p align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/riseai_lab_dark.svg"><img src="assets/riseai_lab_light.svg" width="140" alt="RISE-AI Lab"></picture>
+</p>
