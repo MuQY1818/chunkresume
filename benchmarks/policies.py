@@ -5,8 +5,8 @@
 policy with an :class:`~benchmarks.envs.Observation` returns one float32 chunk
 of shape ``[chunk_length, action_dim]``.
 
-pi0.5 samples from noise. To make runs reproducible and to give every executor
-the same chunk at the same query, the noise of query ``i`` in episode ``seed`` is
+pi0.5 samples from noise. To give every executor the same noise at the same
+query, the noise of query ``i`` in episode ``seed`` is
 drawn from a generator seeded with ``(seed * 1000003 + i) mod 2^31``.
 
 ``device`` is ``auto``, ``cuda[:i]``, ``musa[:i]`` (Moore Threads, through
@@ -48,8 +48,8 @@ class LeRobotPolicy:
         config.device = "cpu" if device.startswith("musa") else device
         self.kind = config.type
         overrides = {}
-        if not device.startswith("cuda") and _has_step(self.checkpoint, "device_processor"):
-            # The saved preprocessor moves inputs to CUDA; send them to the chosen device instead.
+        if _has_step(self.checkpoint, "device_processor"):
+            # A saved "cuda" target need not be the requested GPU (e.g. cuda:1).
             overrides["device_processor"] = {"device": device}
         if self.kind == "act":
             config.use_amp = device.startswith("cuda")

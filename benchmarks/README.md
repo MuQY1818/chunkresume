@@ -2,7 +2,9 @@
 
 This directory reproduces the synchronous simulation experiments of the paper: five bimanual
 DuoBench tasks (ACT and π0.5) and two ALOHA tasks (ACT and π0). The method
-itself is the `chunkresume` package; everything here is evaluation code.
+itself is the `chunkresume` package; everything here is evaluation code. The
+directory is not installed with the package, so run every command below from the
+root of the source tree.
 
 | File | Content |
 |---|---|
@@ -27,30 +29,55 @@ pip install --no-deps duobench==0.1.2 rcs-core==0.7.3
 pip install -e .
 ```
 
-DuoBench downloads its scene assets on first import. The ACT and π0.5 checkpoints
+A single episode checks the setup:
+
+```bash
+python -m benchmarks.run --task transfer_gate --policy act --method chunkresume --episodes 1
+```
+
+Results are appended to `results/<policy>/<task>/<method>.jsonl`. To keep a
+repeated run apart from earlier results, point `--out` at a separate directory.
+
+DuoBench downloads its scene assets on first import. To run from a local cache,
+set `RCS_PREFIX` and `DUOBENCH_PREFIX` to the two directories that contain the
+`assets/` of each package. `get_prefix` in `rcs-core 0.7.3` checks
+`assets/scenes/empty_world/scene.xml` under both, and the extracted assets of
+DuoBench 0.1.2 usually lack this file. First make sure that the assets of both
+versions are fully extracted, then copy this file from the RCS cache to the same
+relative path in the DuoBench cache, without overwriting an existing file.
+Otherwise every run downloads the assets again. The ACT and π0.5 checkpoints
 are downloaded from Hugging Face at the revisions in `paper.py`. π0.5 names the
 gated PaliGemma repository for its tokenizer; pass the public copy of the Gemma
 tokenizer instead, `--tokenizer unsloth/gemma-2b` (a Hub id or a local path).
 
 ### GPU
 
-`--device` selects where ACT and π0.5 run. The default `auto` takes an NVIDIA GPU
+`--device` selects where ACT and π0.5 run, and each JSONL row records the
+resolved device. π0 runs in OpenPI on JAX, so it rejects a PyTorch device. The default `auto` takes an NVIDIA GPU
 if CUDA is available, then a Moore Threads GPU if MUSA is available, then the CPU;
 `cuda`, `cuda:1`, `musa`, `musa:0` and `cpu` choose one explicitly. The paper's
 results were obtained with CUDA.
 
-For a Moore Threads GPU (MUSA), skip the CUDA wheels above and install the
-PyTorch and [torch_musa](https://github.com/MooreThreads/torch_musa) wheels that
-match your MUSA SDK (from the torch_musa release page or the MUSA PyTorch Docker
-image), then the rest as above:
+For a Moore Threads GPU (MUSA), skip the CUDA wheels above. Start from an
+environment with the PyTorch and [torch_musa](https://github.com/MooreThreads/torch_musa)
+builds that match your MUSA SDK (from the torch_musa release page or the MUSA
+PyTorch Docker image), and pass them as constraints so that pip keeps them while
+installing the rest:
 
 ```bash
 python -c "import torch, torch_musa; print(torch.musa.is_available())"   # True
-pip freeze | grep -E "^(torch|torchvision|torch_musa)==" > musa-constraints.txt   # keep the MUSA builds
+python - > musa-constraints.txt <<'PY'   # pin the installed builds, wheels installed from a local path included
+import re
+from importlib.metadata import distributions
+pins = {re.sub(r"[-_.]+", "-", d.metadata["Name"]).lower(): d.version for d in distributions()}
+for name in ("torch", "torchvision", "torch-musa"):   # torch-musa also matches torch_musa; torchvision is skipped if absent
+    if name in pins:
+        print(f"{name}=={pins[name]}")
+PY
 pip install -r benchmarks/requirements-duobench.txt -c musa-constraints.txt
 pip install --no-deps duobench==0.1.2 rcs-core==0.7.3
 pip install -e .
-python -m benchmarks.run --task transfer_gate --policy act --method chunkresume --device musa
+python -m benchmarks.run --task transfer_gate --policy act --method chunkresume --device musa --episodes 1
 ```
 
 The checkpoints were saved for CUDA. On other devices `policies.py` loads the
@@ -72,9 +99,10 @@ For ALOHA, `pip install -r benchmarks/requirements-aloha.txt`. π0 runs in
 Episodes use the benchmark step limit of each task (`envs.py`) and continue for
 300 more steps, so that a slow success and a failure can be told apart. A
 success counts only within the step limit. Seeds 2200–2249 are the test
-seeds of the main comparison table. π0.5 draws the noise of query `i` of episode `seed` from a
-generator seeded with `seed * 1000003 + i`, so every method sees the same chunk
-at the same query.
+seeds of the main comparison table. π0.5 draws the noise of query `i` of episode
+`seed` from a generator seeded with `(seed * 1000003 + i) mod 2^31`, so all methods
+use the same noise at the same query. Their chunks still differ once their
+executed actions, and with them the observations, differ.
 
 Simulation and seeding are deterministic, but GPU inference is not bit-exact
 across hardware (CUDA or MUSA), drivers or library versions, and can even differ in the last

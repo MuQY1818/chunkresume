@@ -16,9 +16,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install
+      - name: Check standalone install and example
         run: |
           python -m pip install --upgrade pip
+          python -m pip install .
+          python -I examples/quickstart.py
+      - name: Install test dependencies
+        run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install -e ".[lerobot,benchmarks,dev]"
       - name: Lint

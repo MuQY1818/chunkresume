@@ -20,6 +20,7 @@ The ablation variants of the paper, with ``fixed:<s>`` as the restarting referen
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -50,26 +51,50 @@ def parse_options(text: str) -> dict:
         key, _, value = item.partition("=")
         if key not in OPTIONS:
             raise ValueError(f"unknown ChunkResume option {key!r}; choose from {sorted(OPTIONS)}")
-        options[key] = None if value.lower() == "none" else OPTIONS[key](value)
+        if value.lower() == "none" and key in ("epsilon", "fixed_index"):
+            options[key] = None
+            continue
+        number = OPTIONS[key](value)
+        minimum = 1 if key == "window" else 0
+        if not math.isfinite(number) or number < minimum:
+            raise ValueError(f"{key} must be finite and >= {minimum}")
+        options[key] = number
     return options
 
 
-def build(spec: str, *, policy, task: str, env):
+def parse_method(spec: str, kind: str) -> tuple[str, dict]:
+    """Check a method before starting a simulator or loading model weights."""
     name, _, arg = spec.partition(":")
-    kind = getattr(policy, "kind", "pi0")
     if name == "fixed":
-        return FixedHorizon(int(arg))
-    if name == "chunkresume":
+        if not arg.isdecimal():
+            raise ValueError("expected fixed:<steps>, e.g. fixed:10")
+        params = {"query_every": int(arg)}
+    elif name == "chunkresume":
         horizon, _, options = arg.partition(":")
+        params = {"query_every": int(horizon) if horizon else paper.QUERY_EVERY[kind], **parse_options(options)}
+    elif spec in BASELINES:
+        if (kind == "pi0" and spec != "pace") or (kind == "act" and spec in ("autohorizon", "dvac")):
+            raise ValueError(f"{spec} is not available for {kind}")
+        return name, {}
+    else:
+        raise ValueError(f"unknown method {spec!r}")
+    if params["query_every"] < 1:
+        raise ValueError("query interval must be >= 1")
+    return name, params
+
+
+def build(spec: str, *, policy, task: str, env):
+    kind = getattr(policy, "kind", "pi0")
+    name, params = parse_method(spec, kind)
+    if name == "fixed":
+        return FixedHorizon(**params)
+    if name == "chunkresume":
         return ChunkResume(
-            int(horizon) if horizon else paper.QUERY_EVERY[kind],
-            paper.MOTION_UNIT[(kind, paper.benchmark(task))],
+            motion_unit=paper.MOTION_UNIT[(kind, paper.benchmark(task))],
             normalizer=normalizer_of(policy),
             tracked=env.joint_dims,
-            **parse_options(options),
+            **params,
         )
-    if name in BASELINES:
-        from . import baselines
+    from . import baselines
 
-        return baselines.build(name, policy=policy, task=task, env=env)
-    raise ValueError(f"unknown method {spec!r}")
+    return baselines.build(name, policy=policy, task=task, env=env)

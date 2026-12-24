@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import importlib
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import ClassVar
 
 import numpy as np
@@ -53,6 +53,17 @@ DUOBENCH_TASKS = {
 }
 
 
+def _make_duobench_scene(creator, cfg):
+    # rcs-core 0.7.3 compiles the scene at 640x480, then requests 1280x720.
+    # MUSA EGL can ignore mjr_resizeOffscreen. Size this scene before compilation
+    # without replacing ModelComposer.get_model for other environments.
+    composer = creator.create_model(cfg)
+    visual = composer.spec.visual.global_
+    visual.offwidth = max(visual.offwidth, 1280)
+    visual.offheight = max(visual.offheight, 720)
+    return creator.create_env_from_model(cfg, composer)
+
+
 class DuoBench:
     """DuoBench (two FR3 arms, 30 Hz joint-position control). Actions: 7 joints + gripper per arm."""
 
@@ -66,33 +77,19 @@ class DuoBench:
         import gymnasium as gym
         from rcs.envs.base import ControlMode, RelativeTo
         from rcs.sim import SimConfig
-        from rcs.sim.composer import ModelComposer
-
-        # DuoBench renders 1280x720 frames while rcs-core defaults to 640x480. On Moore Threads
-        # EGL drivers mjr_resizeOffscreen is a no-op, leaving the top and right 2/3 black.
-        if not getattr(ModelComposer.get_model, "_min_offscreen", False):
-            orig_get_model = ModelComposer.get_model
-
-            def get_model(composer, *args, **kwargs):
-                model = orig_get_model(composer, *args, **kwargs)
-                model.vis.global_.offwidth = max(int(model.vis.global_.offwidth), 1280)
-                model.vis.global_.offheight = max(int(model.vis.global_.offheight), 720)
-                return model
-
-            get_model._min_offscreen = True
-            ModelComposer.get_model = get_model
 
         self.task = DUOBENCH_TASKS[task]
-        module = importlib.import_module(f"duobench.tasks.{task}")
-        configs = [v for k, v in vars(module).items() if k.endswith("EnvConfig") and isinstance(v, type)]
-        config_cls = next((c for c in configs if c.__name__.lower().startswith(task.replace("_", ""))), configs[-1])
-        cfg = config_cls().config()
+        importlib.import_module(f"duobench.tasks.{task}")  # registers the task with Gymnasium
+        spec = gym.spec(f"duobench/{task}")
+        creator = spec.entry_point
+        cfg = creator.config()
         cfg.headless = True
         cfg.control_mode = ControlMode.JOINTS
         cfg.relative_to = RelativeTo.NONE
         cfg.sim_cfg = SimConfig(async_control=True, realtime=False, frequency=30)
         cfg.wrapper_cfg.binary_gripper = True
-        self.env = gym.make(f"duobench/{task}", cfg=cfg)
+        scene = replace(spec, entry_point=lambda cfg: _make_duobench_scene(creator, cfg))
+        self.env = gym.make(scene, cfg=cfg)
 
     def _observation(self, obs: dict, info: dict) -> Observation:
         state = np.concatenate(

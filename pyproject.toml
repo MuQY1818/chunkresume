@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -30,7 +30,6 @@ benchmarks = ["safetensors>=0.4", "scipy>=1.10", "pillow>=10", "huggingface_hub>
 dev = ["pytest>=7", "ruff>=0.5", "torch>=2.0"]
 
 [project.urls]
-Homepage = "https://muqy1818.github.io/chunkresume"
 Repository = "https://github.com/MuQY1818/chunkresume"
 
 [tool.setuptools]
