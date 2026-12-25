@@ -328,7 +328,9 @@ We build on [DuoBench](https://huggingface.co/RobotControlStack), [LeRobot](http
 </div>
 
 <p align="center">
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/teai_dark.png"><img src="assets/teai_light.png" width="300" alt="Institute of Trustworthy Embodied AI, Fudan University"></picture>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/riseai_lab_dark.svg"><img src="assets/riseai_lab_light.svg" width="140" alt="RISE-AI Lab"></picture>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/moore_threads_dark.png"><img src="assets/moore_threads_light.png" width="150" alt="Moore Threads"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/moore_threads_dark.png"><img src="assets/moore_threads_light.png" width="130" alt="Moore Threads"></picture>
 </p>
