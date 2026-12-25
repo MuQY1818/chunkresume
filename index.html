@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Position-controlled arms lag behind their commands, so every restarted action chunk repeats actions the robot has already been sent. ChunkResume resumes each new chunk instead, without retraining.">
+  <title>Resume, Don't Restart: Replanning without Progress Regression in Action-Chunked Robot Policies</title>
+  <meta property="og:title" content="Resume, Don't Restart: Replanning without Progress Regression in Action-Chunked Robot Policies">
+  <meta property="og:description" content="Replanning is not free, even at zero inference latency. ChunkResume resumes each new action chunk instead of restarting it.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://muqy1818.github.io/chunkresume/">
+  <meta property="og:image" content="https://muqy1818.github.io/chunkresume/static/img/og.jpg?v=1225">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="static/img/favicon.svg?v=l1" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="static/img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css?family=Google+Sans" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <style>
+    :root { --ink: #1f2937; --muted: #5a6472; --navy: #1f3b73; --blue: #1d4ed8; --restart: #2b7bba; --cr: #d0652c; --long: #5d6d7e; --line: #e5e9ef; }
+    body { margin: 0; font-family: "Noto Sans", Arial, sans-serif; color: var(--ink); background: #fafbfc; line-height: 1.6; }
+    .container { width: min(980px, calc(100% - 32px)); margin: 0 auto; }
+    .wide { width: min(1080px, calc(100% - 32px)); margin: 0 auto; }
+    .center { text-align: center; }
+    a { color: var(--blue); }
+    .hand { font-family: "Comic Neue", "Comic Sans MS", cursive; }
+
+    /* ---------- hero (RoboStream / ChainVLA template) ---------- */
+    .hero { padding: 44px 0 34px; border-bottom: 1px solid #e5e7eb; background: linear-gradient(180deg, #eef3f9 0%, #fafbfc 100%); }
+    .hero .container { width: min(980px, calc(100% - 32px)); }
+    .logo { display: inline-block; width: auto; height: 1.05em; margin: 0 .3em .06em 0; vertical-align: -0.16em; }
+    .hero-brands { display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; }
+    .banner { width: min(440px, 80%); height: auto; margin: 0; image-rendering: pixelated; }
+    .title { margin: 0; font-family: "Google Sans", "Noto Sans", sans-serif; font-size: clamp(1.45rem, 2.6vw, 2.1rem); line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+    .title-highlight { color: var(--blue); }
+    .authors-container { margin: 22px 0 18px; }
+    .author-names { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.12rem; color: var(--blue); margin-bottom: 8px; }
+    .author { display: inline-block; white-space: nowrap; margin: 0 6px; }
+    .author-affiliations { font-size: .95rem; color: #4b5563; }
+    .author-affiliations span { display: inline-block; margin: 0 8px; }
+    .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
+    .topbar .wide { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+    .labs { display: flex; align-items: center; gap: 28px; }
+    .labs img { display: block; width: auto; }
+    .labs .teai { height: 30px; } .labs .rise { height: 32px; margin-top: -5px; } .labs .mt { height: 32px; }
+    .footer .labs { justify-content: center; flex-wrap: wrap; gap: 18px 36px; margin-bottom: 18px; }
+    .author-notes { font-size: .88rem; color: #6b7280; margin-top: 10px; }
+    .links { margin-top: 18px; }
+    .links .btn { display: inline-flex; align-items: center; margin: 6px 4px; padding: 7px 16px; border-radius: 999px; background: #363636; color: #fff; text-decoration: none; font-size: .94rem; font-weight: 500; transition: background-color .2s ease; }
+    .links .btn:hover { background: #4a4a4a; }
+    .links .btn i { margin-right: 8px; font-size: 1.2em; }
+    .links .btn.soon { background: #9ca3af; cursor: default; }
+    .links .btn small { margin-left: 6px; font-size: .78em; opacity: .9; }
+
+    .section { padding: 42px 0; }
+    .section.alt { background: #fff; border-top: 1px solid #eef0f3; border-bottom: 1px solid #eef0f3; }
+    h2 { position: relative; margin: 0 0 20px; padding-bottom: 10px; font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.45rem; }
+    h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 44px; height: 3px; border-radius: 2px; background: #2b6cb0; }
+    h3 { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.15rem; color: #374151; margin: 34px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
+    p { margin: 0; text-align: justify; }
+    img { width: 100%; height: auto; display: block; border: 0; }
+    .text { font-size: .98rem; line-height: 1.72; margin: 14px 0 0; }
+    .lead { font-size: 1.08rem; color: #374151; }
+
+    .fig-card, .table-card, .panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 12px; margin: 18px 0 8px; box-shadow: 0 1px 3px rgba(27,39,60,.06); }
+    .fig-card img { margin: 0; border-radius: 6px; }
+    .fig-card.narrow { max-width: 600px; margin-left: auto; margin-right: auto; }
+    .cap { font-size: .86em; color: var(--muted); margin: 10px 0 2px; line-height: 1.55; }
+    .fig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+
+    .tldr { text-wrap: balance; margin: 24px auto 0; max-width: 860px; font-size: 1.15rem; text-align: center; color: var(--navy); font-weight: 700; }
+    .tldr span { color: var(--cr); }
+
+    .toc { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.94); backdrop-filter: blur(6px); border-bottom: 1px solid #e5e7eb; }
+    .toc .wide { display: flex; justify-content: center; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+    .toc .wide::-webkit-scrollbar { display: none; }
+    .toc a { flex: none; padding: 11px 12px 9px; border-bottom: 2px solid transparent; color: #4b5563; font-size: .9rem; font-weight: 500; text-decoration: none; }
+    .toc a:hover { color: var(--blue); }
+    .toc a.on { color: var(--blue); border-bottom-color: var(--blue); }
+    section[id] { scroll-margin-top: 42px; }
+    .zoom { display: block; cursor: zoom-in; }
+
+    .hl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
+    .hl-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: #fbfcfd; }
+    .hl-card .n { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.55rem; font-weight: 700; line-height: 1.2; color: var(--cr); white-space: nowrap; }
+    .hl-card .n small { font-size: .95rem; color: var(--muted); font-weight: 500; }
+    .hl-card b { display: block; margin: 4px 0 6px; font-size: .92rem; color: var(--navy); }
+    .hl-card p { font-size: .87rem; line-height: 1.55; color: var(--muted); text-align: left; }
+
+    /* ---------- real-robot race ---------- */
+    .race { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .lane { position: relative; border-radius: 10px; overflow: hidden; background: #111; aspect-ratio: 492 / 470; }
+    .lane video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .tag { position: absolute; left: 10px; top: 10px; padding: 5px 12px; border-radius: 8px; color: #fff; font-weight: 700; font-size: 1.02rem; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+    .tag.rtc { background: var(--restart); } .tag.cr { background: var(--cr); }
+    .clock { position: absolute; right: 10px; top: 10px; padding: 4px 10px; border-radius: 8px; background: rgba(17,24,39,.72); color: #fff; font-variant-numeric: tabular-nums; font-size: 1rem; }
+    .cubes { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: rgba(17,24,39,.72); color: #fff; font-size: .9rem; }
+    .cube { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.75); box-sizing: border-box; transition: background-color .25s ease, transform .25s ease; }
+    .cube.on { transform: scale(1.12); }
+    .lane.rtc-lane .cube.on { background: #5aa4dd; border-color: #5aa4dd; }
+    .lane.cr-lane .cube.on { background: #f08a4e; border-color: #f08a4e; }
+    .done { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 10px); opacity: 0; transition: opacity .35s ease, transform .35s ease; padding: 7px 16px; border-radius: 12px; background: #2e8b57; color: #fff; font-weight: 700; white-space: nowrap; }
+    .done.show { opacity: 1; transform: translate(-50%, 0); }
+    .lane .cubes + .done { bottom: 56px; }
+    .controls { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; flex-wrap: wrap; }
+    .ctl { display: inline-flex; align-items: center; gap: 7px; padding: 6px 14px; border: 1px solid #d1d5db; border-radius: 999px; background: #fff; color: #374151; font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; }
+    .ctl:hover { background: #f3f4f6; }
+    .ctl.active { background: #1f2937; color: #fff; border-color: #1f2937; }
+    .spacer { flex: 1; }
+    #timeline { width: 100%; height: 118px; display: block; cursor: pointer; user-select: none; touch-action: none; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+    .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fbfcfd; }
+    .stat .v { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.15rem; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+    .stat .v .cr { color: var(--cr); } .stat .v .rtc { color: var(--restart); }
+    .stat .k { font-size: .86rem; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+
+    /* ---------- interactive explainer ---------- */
+    .explainer { display: grid; grid-template-columns: 250px 1fr; gap: 22px; align-items: start; }
+    .knobs label { display: block; font-weight: 600; font-size: .95rem; margin: 6px 0 2px; color: #374151; }
+    .knobs .val { float: right; font-variant-numeric: tabular-nums; color: var(--navy); }
+    .knobs input[type=range] { width: 100%; accent-color: var(--navy); }
+    .knobs .hint { font-size: .82rem; color: var(--muted); margin: 0 0 12px; line-height: 1.45; text-align: left; }
+    .readout { margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: #f6f8fb; border: 1px solid var(--line); font-size: .92rem; line-height: 1.55; }
+    .readout b { font-variant-numeric: tabular-nums; }
+    .readout .r { color: var(--restart); } .readout .c { color: var(--cr); }
+    #plot { width: 100%; height: 300px; display: block; }
+    .bars { margin-top: 8px; }
+    .bar-row { display: grid; grid-template-columns: 112px 1fr 128px; gap: 10px; align-items: center; margin: 7px 0; font-size: .92rem; }
+    .bar-row .nm { font-weight: 700; }
+    .bar-track { position: relative; height: 16px; border-radius: 4px; background: #eef1f5; overflow: hidden; }
+    .bar-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 4px; }
+    .bar-row .num { font-variant-numeric: tabular-nums; color: #374151; }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .84rem; color: var(--muted); margin: 4px 0 0; }
+    .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+
+    /* ---------- result charts ---------- */
+    .tabs { display: inline-flex; gap: 6px; margin: 4px 0 12px; flex-wrap: wrap; }
+    #aloha text, #timeline text { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+    .sum-chart .row { display: grid; grid-template-columns: 170px 1fr 52px; gap: 10px; align-items: center; margin: 6px 0; font-size: .93rem; }
+    .sum-chart .row .nm.ours { font-weight: 700; color: var(--cr); }
+    .sum-chart .track { height: 20px; background: #f1f3f6; border-radius: 5px; overflow: hidden; }
+    .sum-chart .fill { height: 100%; width: 0; border-radius: 5px; background: #a9b6c6; transition: width .9s cubic-bezier(.22,.61,.36,1); }
+    .sum-chart .fill.fixed { background: #8fb3d6; } .sum-chart .fill.ours { background: var(--cr); }
+    .sum-chart .val { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+    .sum-chart .grp { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 12px 0 2px; }
+    #aloha { width: 100%; height: 300px; display: block; }
+
+    .video-grid { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 8px; }
+    .video-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(27,39,60,.06); }
+    .video-card video { width: 100%; display: block; background: #fafafc; }
+    .video-caption { padding: 14px 16px; text-align: center; font-size: .95rem; color: #4b5563; border-top: 1px solid #f3f4f6; }
+
+    .table-card { overflow-x: auto; padding: 16px 18px 10px; }
+    .results-table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .9em; font-variant-numeric: tabular-nums; }
+    .results-table caption { text-align: left; font-weight: 600; margin-bottom: .5em; color: #2d3748; }
+    .results-table th, .results-table td { padding: 5px 7px; text-align: right; border-bottom: 1px solid #e9edf2; white-space: nowrap; }
+    .results-table th:first-child, .results-table td:first-child { text-align: left; }
+    .results-table thead tr:first-child th { border-top: 2px solid #4a5568; }
+    .results-table thead tr:last-child th { border-bottom: 1.5px solid #4a5568; }
+    .results-table thead th { background: #f2f4f6; }
+    .results-table thead th.pol { text-align: center; color: var(--navy); border-bottom: 1px solid #cbd5e0; }
+    .results-table td.sep, .results-table th.sep { border-left: 1px solid #cbd5e0; }
+    .results-table tbody tr:last-child td { border-bottom: 2px solid #4a5568; }
+    .results-table tr.group td { background: #f2f4f6; font-style: italic; color: #444; text-align: left; }
+    .results-table tr.full td { background: #fbe9df; font-weight: 700; }
+    .results-table td.na { text-align: center; color: #9ca3af; font-style: italic; }
+    .results-table .ci { color: #6b7280; font-size: .88em; font-weight: 400; }
+    .results-table.small { min-width: 520px; }
+    .results-table.rules th, .results-table.rules td { text-align: left; white-space: normal; }
+    .hat { position: relative; font-style: italic; }
+    .hat::before { content: "\02C6"; position: absolute; left: 0; right: 0; top: -.3em; text-align: center; font-style: normal; }
+    .table-note { font-size: .82em; color: #6b7280; margin: 8px 0 2px; }
+
+    .bibtex-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .bibtex-header h2 { margin: 0; }
+    pre { margin: 0; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; overflow-x: auto; box-shadow: 0 1px 3px rgba(27,39,60,.06); }
+    code { font-family: "Courier New", monospace; font-size: .88rem; }
+    .footer { border-top: 1px solid #e5e7eb; padding: 20px 0 30px; color: #6b7280; font-size: .9rem; }
+
+    html { scroll-behavior: smooth; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .hero .hero-brands, .hero .title, .hero .authors-container, .hero .links { opacity: 0; animation: fadeUp .7s cubic-bezier(.22,.61,.36,1) forwards; }
+    .hero .hero-brands { animation-delay: 0s; } .hero .title { animation-delay: .12s; } .hero .authors-container { animation-delay: .25s; } .hero .links { animation-delay: .4s; }
+    .reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s ease, transform .7s cubic-bezier(.22,.61,.36,1); }
+    .reveal.in { opacity: 1; transform: none; }
+
+    @media (max-width: 820px) {
+      .fig-grid, .race, .explainer, .stats { grid-template-columns: 1fr; }
+      .hl { grid-template-columns: 1fr 1fr; }
+      .toc .wide { justify-content: flex-start; }
+      .topbar .wide { height: 52px; }
+      .labs { gap: 14px; }
+      .topbar .teai { height: 19px; } .topbar .rise { height: 22px; margin-top: -3px; } .topbar .mt { height: 21px; }
+      p { text-align: left; }
+      .bibtex-header { flex-direction: column; align-items: flex-start; }
+      .sum-chart .row { grid-template-columns: 120px 1fr 44px; }
+      .bar-row { grid-template-columns: 112px 1fr 88px; }
+      .results-table.rules { min-width: 0; font-size: .84em; }
+      .results-table.rules th, .results-table.rules td { padding: 5px 4px; }
+    }
+    @media (max-width: 480px) { .hl { grid-template-columns: 1fr; } }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .hero .hero-brands, .hero .title, .hero .authors-container, .hero .links { opacity: 1; animation: none; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wide">
+      <div class="labs"><img class="teai" src="static/img/teai-logo.png" width="1099" height="143" alt="Institute of Trustworthy Embodied AI, Fudan University"><img class="rise" src="static/img/riseai-lab-wordmark.svg" width="579" height="151" alt="RISE-AI Lab"></div>
+      <div class="labs"><img class="mt" src="static/img/moore-threads-logo.png" width="518" height="148" alt="Moore Threads"></div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container center">
+      <div class="hero-brands">
+        <img class="banner" src="static/img/banner.png" width="2073" height="255" alt="ChunkResume">
+      </div>
+      <h1 class="title"><span class="title-highlight">Resume, Don't Restart</span>: Replanning without Progress Regression in Action-Chunked Robot Policies</h1>
+      <div class="authors-container center">
+        <div class="author-names">
+          <span class="author">Weijue Bu<sup>1,2</sup></span>
+          <span class="author">Jingfeng Zhang<sup>1,2†</sup></span>
+          <span class="author">Jilong Wang<sup>3</sup></span>
+          <span class="author">Qiheng Lyu<sup>3</sup></span>
+          <span class="author">Xingjun Ma<sup>1,2</sup></span>
+        </div>
+        <div class="author-affiliations">
+          <span><sup>1</sup>Institute of Trustworthy Embodied AI, Fudan University</span>
+          <span><sup>2</sup>Shanghai Key Laboratory of Multimodal Embodied AI</span>
+          <span><sup>3</sup>Moore Threads Academy</span>
+        </div>
+        <div class="author-notes"><sup>†</sup>Corresponding to Jingfeng Zhang &lt;<a href="mailto:zjf@fudan.edu.cn">zjf@fudan.edu.cn</a>&gt;</div>
+      </div>
+      <div class="links">
+        <a class="btn soon" aria-disabled="true"><i class="fa-solid fa-file-pdf"></i> Paper <small>(soon)</small></a>
+        <a class="btn soon" aria-disabled="true"><i class="ai ai-arxiv"></i> arXiv <small>(soon)</small></a>
+        <a href="#videos" class="btn"><i class="fa-solid fa-circle-play"></i> Videos</a>
+        <a href="#explainer" class="btn"><i class="fa-solid fa-sliders"></i> Try It</a>
+        <a class="btn soon" aria-disabled="true"><i class="fa-brands fa-github"></i> Code <small>(soon)</small></a>
+        <a href="#bibtex" class="btn"><i class="fa-solid fa-book"></i> BibTeX</a>
+      </div>
+    </div>
+  </section>
+
+  <nav class="toc" aria-label="Sections"><div class="wide">
+    <a href="#abstract">Abstract</a><a href="#explainer">Progress Regression</a><a href="#method">Method</a><a href="#simulation">Simulation</a><a href="#videos">Videos</a><a href="#real">Real Robot</a><a href="#more">More Results</a><a href="#insight">Insights</a><a href="#bibtex">BibTeX</a>
+  </div></nav>
+
+  <section class="section">
+    <div class="wide">
+      <div class="fig-card reveal">
+        <a class="zoom" href="static/img/teaser.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img src="static/img/teaser.webp?v=1222" width="2400" height="1484" alt="Teaser: ACT on transfer_gate with a short and a long execution horizon from the same start, a schematic of progress regression, and pooled success"></a>
+        <p class="cap">(a) ACT on <i>transfer_gate</i>, started twice from the same initial state. The short execution horizon <i>s</i>&nbsp;=&nbsp;10 executes 10 actions of each chunk before the next query, and the long execution horizon <i>s</i>&nbsp;=&nbsp;100 executes 100. The short horizon completes the task only at control step 626, after the step limit of 523, whereas the long horizon completes it at control step 455. (b) Each row is one chunk, and each square is one action. At each switch, the observed state lags a few control steps behind the commanded state. Since the policy replans from this observed state, a new chunk that restarts at its first action repeats previously commanded actions at every switch, which we call <b>progress regression</b>. ChunkResume skips the repeated actions and resumes the new chunk at the action that matches the current command. (c) Success rate pooled over ACT and π<sub>0.5</sub> (five tasks, 250 episodes per policy and method).</p>
+      </div>
+      <p class="tldr hand reveal">Replanning is not free, even at zero inference latency. <span>Resume</span> the new chunk, don't restart it.</p>
+    </div>
+  </section>
+
+  <section class="section alt" id="abstract">
+    <div class="container">
+      <h2>Abstract</h2>
+      <p class="text">Action chunking has become a prevalent paradigm for deploying learned visuomotor policies, in which robots execute a sequence of predicted actions before replanning from new observations. This work identifies an overlooked phenomenon, termed <b>progress regression</b>, where robots repeatedly execute previously commanded actions at every switch to a new chunk. Due to the physical dynamics of robotic actuators, the observed robot state lags behind the commanded state, and replanning from this lagging observation can therefore generate actions corresponding to a previous and obsolete state. Notably, progress regression persists even for an ideal policy with zero inference latency, and is exacerbated by the inference latency of practical policies. Consequently, short-horizon replanning, intended to improve responsiveness, can paradoxically compromise execution efficiency and task success rates, and the existing methods that reduce inference latency or adapt execution horizons leave progress regression largely unaddressed. To overcome this, we propose <b>ChunkResume</b>, a training-free execution strategy that preserves task progress at chunk transitions. Rather than <i>restarting</i> each newly predicted action chunk, ChunkResume estimates the temporal alignment between the current chunk and the next one and <i>resumes</i> the new chunk at the action that matches the current command, thereby avoiding execution of previously commanded actions. Across seven simulated bimanual tasks from two benchmarks, ChunkResume improves short-horizon replanning with ACT, π<sub>0</sub> and π<sub>0.5</sub>, and on five of them it queries the policy as often as short horizons, runs nearly as fast as long horizons and achieves the highest total success among applicable fixed-horizon and adaptive execution baselines. Real-world experiments with π<sub>0.5</sub> under real-time chunking show that ChunkResume substantially mitigates progress regression and reduces task completion time.</p>
+      <h3>Highlights</h3>
+      <div class="hl">
+        <div class="hl-card reveal"><div class="n">88%</div><b>of switches start behind</b><p>With ACT replanning every 10 steps, the new chunk usually starts behind the current chunk, by a median of four steps, even at zero inference latency.</p></div>
+        <div class="hl-card reveal"><div class="n">79 <small>vs. 62 / 56</small></div><b>on DuoBench, of 250</b><p>Successes with ACT on five bimanual tasks, against the best fixed horizon and the best adaptive method. On π<sub>0.5</sub>, ChunkResume also has the highest total (55 vs. 49).</p></div>
+        <div class="hl-card reveal"><div class="n">156 <small>vs. 9</small></div><b>on ALOHA, of 200</b><p>Successes on Transfer Cube with a released ACT checkpoint, against restarting every 10 steps. With π<sub>0</sub>, it is 143 vs. 115.</p></div>
+        <div class="hl-card reveal"><div class="n">2.1 s <small>sooner</small></div><b>on a real arm</b><p>ChunkResume&nbsp;+&nbsp;RTC releases the last of four cubes 2.1&nbsp;s sooner than RTC alone in successful trials, and 1.7&nbsp;s sooner with cubes on a turntable.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="explainer">
+    <div class="container">
+      <h2>Progress Regression in One Picture</h2>
+      <p class="text">A position actuator pulls each joint toward its commanded position like a spring and resists its velocity like a damper. A joint that sits at its command receives no driving torque, so a moving joint stays behind its command. When the command moves steadily, the observed state repeats the commanded state ℓ control steps later. The policy sees only the observed state, so each new chunk starts behind the current command.</p>
+      <div class="fig-card reveal narrow">
+        <a class="zoom" href="static/img/joint_lag.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/joint_lag.webp?v=1222" width="2400" height="1484" alt="Tracking lag of a position actuator"></a>
+        <p class="cap">Tracking lag of a position actuator. Left: the actuator pulls the joint toward the commanded position (dashed), and the joint stays behind it at the observed position (solid). Right: when the command moves steadily, the observed state repeats the commanded state ℓ control steps later.</p>
+      </div>
+      <p class="text">A toy version of the mechanism. The arm follows its command with a constant lag of ℓ steps, and the task needs 120 steps of motion. At every query, a restart sends the new chunk from where the arm is, so the command jumps back by ℓ. ChunkResume resumes at the action that matches the current command. Move the sliders to see when replanning becomes expensive.</p>
+      <div class="panel reveal" style="padding:18px 20px">
+        <div class="explainer">
+          <div class="knobs">
+            <label for="k-s">Replanning interval <i>s</i> <span class="val" id="k-s-v">10</span></label>
+            <input type="range" id="k-s" min="2" max="40" value="10">
+            <p class="hint">Actions executed before the next query.</p>
+            <label for="k-d">Tracking lag ℓ <span class="val" id="k-d-v">4</span></label>
+            <input type="range" id="k-d" min="0" max="8" value="4">
+            <p class="hint">Steps by which the arm trails its command. Softer actuators give a larger lag.</p>
+            <button class="ctl" id="k-play"><i class="fa-solid fa-rotate-left"></i>Replay</button>
+            <div class="readout" id="readout"></div>
+          </div>
+          <div>
+            <canvas id="plot" aria-label="Command progress over time for restart and ChunkResume"></canvas>
+            <div class="legend hand">
+              <span><i style="background:var(--restart)"></i>restart: command</span>
+              <span><i style="background:#d62728"></i>command moves back</span>
+              <span><i style="background:var(--cr)"></i>ChunkResume: command</span>
+              <span><i style="background:repeating-linear-gradient(90deg,#9aa5b1 0 4px,transparent 4px 7px)"></i>arm</span>
+            </div>
+            <div class="bars">
+              <div class="bar-row"><span class="nm" style="color:var(--restart)">Restart</span><div class="bar-track"><div class="bar-fill" id="bar-r" style="background:var(--restart)"></div></div><span class="num" id="num-r"></span></div>
+              <div class="bar-row"><span class="nm" style="color:var(--cr)">ChunkResume</span><div class="bar-track"><div class="bar-fill" id="bar-c" style="background:var(--cr)"></div></div><span class="num" id="num-c"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="text" style="font-size:.92rem;color:var(--muted)">In the benchmark the regression is not constant. It grows when the arm starts to move or carries a load, and the trained policies add about one step of their own, which is why ChunkResume measures the shift at every query instead of using a fixed offset.</p>
+    </div>
+  </section>
+
+  <section class="section alt" id="method">
+    <div class="container">
+      <h2>Method</h2>
+      <div class="fig-card reveal">
+        <a class="zoom" href="static/img/method.webp?v=1225" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/method.webp?v=1225" width="2400" height="1355" alt="ChunkResume method overview"></a>
+        <p class="cap">ChunkResume at one query of ACT on <i>transfer_gate</i>. Align chunks: the new chunk matches the current chunk best at a shift of <span style="white-space:nowrap"><span class="hat">δ</span>&nbsp;=&nbsp;5</span>, and the distance that remains gives <i>r</i><sub>plan</sub>&nbsp;=&nbsp;8.43. Align states: the observed states match the commands from <span style="white-space:nowrap"><span class="hat">λ</span>&nbsp;=&nbsp;4</span> control steps earlier, and the error that remains gives <i>r</i><sub>track</sub>&nbsp;=&nbsp;0.030&nbsp;rad. Switch: the current chunk has 60 actions left and the arm follows its commands, but <i>r</i><sub>plan</sub> exceeds <i>c</i>&nbsp;=&nbsp;6, so this plan change triggers a switch. Resume: the robot executes action 5 of the new chunk after action 39 of the current chunk. The plot at the bottom right compares resuming with restarting the same chunk.</p>
+      </div>
+      <p class="text">For each new chunk, ChunkResume first computes four quantities from two alignments. <b>Chunk alignment</b> compares the new chunk with the current chunk. The best shift <span class="hat">δ</span> tells how many actions the new chunk repeats, and the plan residual <i>r</i><sub>plan</sub> is the distance that remains after this shift, measured in typical actions of the policy. <b>Tracking alignment</b> compares the commanded states with the observed states. The best offset <span class="hat">λ</span> tells by how many control steps the arm trails its commands, and the tracking residual <i>r</i><sub>track</sub> is the error that this delay does not explain.</p>
+      <p class="text">ChunkResume then checks three conditions in order and switches at the first one that holds. Otherwise, it keeps the current chunk until the next query.</p>
+      <div class="table-card reveal">
+        <table class="results-table small rules">
+          <thead><tr><th>Condition</th><th>Meaning</th><th>Resume index</th></tr></thead>
+          <tbody>
+            <tr><td><b>Running out</b></td><td>the current chunk does not last until the next query</td><td>max(0, <span class="hat">δ</span>)</td></tr>
+            <tr><td><b>Tracking loss</b>, <i>r</i><sub>track</sub> &gt; ε</td><td>the arm no longer follows its commands, e.g., under a heavy load</td><td>max(0, <span class="hat">δ</span>), at most <span style="white-space:nowrap"><span class="hat">λ</span>&nbsp;+&nbsp;1</span></td></tr>
+            <tr><td><b>Plan change</b>, <i>r</i><sub>plan</sub> &gt; <i>c</i></td><td>the new chunk follows a different plan, e.g., after an object moves</td><td>max(0, <span class="hat">δ</span>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text">All tasks and policies use the same settings, and one query takes 0.15&nbsp;ms on a laptop CPU.</p>
+      <h3>How it differs from prior work</h3>
+      <div class="fig-card reveal">
+        <a class="zoom" href="static/img/routes.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/routes.webp?v=1222" width="2400" height="1014" alt="Branches of methods for executing action chunks"></a>
+        <p class="cap">Branches of methods for executing action chunks, grouped by the level at which they act. Each square is one action, placed by its position along the task. (a) At the level of model inference, latency compensation generates the new chunk so that it continues the <i>d</i> actions that the robot executes during inference. (b) Smooth execution connects the new chunk smoothly to the current chunk, and (c) adaptive execution chooses when to switch, but both still repeat previously commanded actions at switches. (d) The observed state lags behind the commanded state, so the new chunk starts behind the current chunk, and ChunkResume resumes it at the action that matches the current command.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="simulation">
+    <div class="container">
+      <h2>Main Results in Simulation</h2>
+      <p class="text">ChunkResume has the highest total success with both policies. The comparison covers three fixed horizons and six adaptive methods on five bimanual DuoBench tasks.</p>
+      <div class="panel reveal">
+        <div class="tabs" id="sum-tabs">
+          <button class="ctl active" data-pol="act">ACT</button>
+          <button class="ctl" data-pol="pi05"><span>π<sub>0.5</sub></span></button>
+        </div>
+        <div class="sum-chart" id="sum-chart"></div>
+        <p class="table-note">Successes within the benchmark step limit, out of 250 episodes (five tasks × 50 seeds). Short / mid / long horizon: <i>s</i>&nbsp;=&nbsp;10 / 30 / 100 for ACT and 15 / 30 / 50 for π<sub>0.5</sub>.</p>
+      </div>
+      <div class="table-card reveal">
+        <table class="results-table">
+          <caption>Successes per task on test seeds 2200 to 2249. Best per column in bold, second best underlined.</caption>
+          <thead>
+            <tr><th></th><th class="pol sep" colspan="7">ACT</th><th class="pol sep" colspan="7">π<sub>0.5</sub></th></tr>
+            <tr><th>Method</th><th class="sep">carry</th><th>gate</th><th>cube</th><th>hinge</th><th>spring</th><th>Σ</th><th>Q/ep</th><th class="sep">carry</th><th>gate</th><th>cube</th><th>hinge</th><th>spring</th><th>Σ</th><th>Q/ep</th></tr>
+          </thead>
+          <tbody>
+<tr class="group"><td colspan="15"><i>Fixed horizons</i></td></tr>
+<tr><td>Short horizon</td><td class="sep">27</td><td>0</td><td>1</td><td>5</td><td>10</td><td>43</td><td>75</td><td class="sep"><u>23</u></td><td>0</td><td>1</td><td>9</td><td>4</td><td>37</td><td>50</td></tr>
+<tr><td>Mid horizon</td><td class="sep">27</td><td>8</td><td><u>6</u></td><td>7</td><td>14</td><td><u>62</u></td><td>24</td><td class="sep">17</td><td>8</td><td><b>5</b></td><td>12</td><td>4</td><td>46</td><td>25</td></tr>
+<tr><td>Long horizon</td><td class="sep">13</td><td><u>9</u></td><td><b>8</b></td><td><b>9</b></td><td><u>15</u></td><td>54</td><td>8</td><td class="sep">13</td><td><b>11</b></td><td><u>4</u></td><td><u>13</u></td><td><b>6</b></td><td>47</td><td>15</td></tr>
+<tr class="group"><td colspan="15"><i>Adaptive methods from prior work</i></td></tr>
+<tr><td>PACE</td><td class="sep"><u>28</u></td><td>4</td><td>4</td><td>5</td><td><u>15</u></td><td>56</td><td>48</td><td class="sep">22</td><td>0</td><td>1</td><td>11</td><td>4</td><td>38</td><td>52</td></tr>
+<tr><td>ChunkTrust</td><td class="sep">14</td><td>5</td><td><b>8</b></td><td><b>9</b></td><td>14</td><td>50</td><td>14</td><td class="sep">22</td><td><u>9</u></td><td>2</td><td>12</td><td>4</td><td><u>49</u></td><td>24</td></tr>
+<tr><td>AAC</td><td class="sep">25</td><td>2</td><td><u>6</u></td><td><u>8</u></td><td>10</td><td>51</td><td>29</td><td class="sep">16</td><td>0</td><td>0</td><td>4</td><td>0</td><td>20</td><td>79</td></tr>
+<tr><td>TDHD</td><td class="sep">27</td><td>0</td><td>4</td><td>6</td><td>13</td><td>50</td><td>33</td><td class="sep"><b>25</b></td><td>0</td><td>0</td><td>6</td><td>0</td><td>31</td><td>84</td></tr>
+<tr><td>AutoHorizon</td><td colspan="7" class="na sep">not run on this policy</td><td class="sep">22</td><td>1</td><td>1</td><td><u>13</u></td><td>3</td><td>40</td><td>48</td></tr>
+<tr><td>DVAC</td><td colspan="7" class="na sep">not run on this policy</td><td class="sep">22</td><td>1</td><td>2</td><td>2</td><td>3</td><td>30</td><td>32</td></tr>
+<tr class="full"><td>ChunkResume (ours)</td><td class="sep"><b>33</b></td><td><b>16</b></td><td><u>6</u></td><td>5</td><td><b>19</b></td><td><b>79</b></td><td>67</td><td class="sep">19</td><td><b>11</b></td><td><b>5</b></td><td><b>15</b></td><td><u>5</u></td><td><b>55</b></td><td>49</td></tr>
+          </tbody>
+        </table>
+        <p class="table-note">Q/ep: policy queries per episode. On ACT, the 95% paired confidence interval of the difference to ChunkResume lies above zero for every method. On ACT, ChunkTrust, AAC and TDHD are our adaptations. DVAC needs a denoising policy, and AutoHorizon reads decoder self-attention, which in this single-layer ACT does not depend on the observation.</p>
+      </div>
+      <div class="fig-card reveal">
+        <a class="zoom" href="static/img/tasks.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/tasks.webp?v=1222" width="2400" height="2154" alt="Five bimanual tasks"></a>
+        <p class="cap">The five DuoBench tasks, one successful ChunkResume episode each, from the initial state to completion. Two Franka arms with joint-position actuators, published step limits.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="videos">
+    <div class="container">
+      <h2>Simulation Rollouts</h2>
+      <p class="text">Each clip runs one test seed with each executor from the same initial state, at twice real time. A panel that does not finish is cut at the step limit of the benchmark.</p>
+      <div class="video-grid" style="margin-top:20px">
+        <div class="video-card reveal">
+          <video controls autoplay loop muted playsinline preload="metadata" poster="static/video/transfer_gate.jpg"><source src="static/video/transfer_gate.mp4" type="video/mp4"></video>
+          <p class="video-caption"><b>transfer_gate</b> (ACT): the short and the long horizon do not place the box within 523 steps. ChunkResume places it after 458 steps.</p>
+        </div>
+        <div class="video-card reveal">
+          <video controls autoplay loop muted playsinline preload="metadata" poster="static/video/carry_pot.jpg"><source src="static/video/carry_pot.mp4" type="video/mp4"></video>
+          <p class="video-caption"><b>carry_pot</b> (ACT): ChunkResume sets the pot on the stove in 189 steps and the short horizon in 246. The long horizon does not finish within 450.</p>
+        </div>
+        <div class="video-card reveal">
+          <video controls autoplay loop muted playsinline preload="metadata" poster="static/video/hinge_chest.jpg"><source src="static/video/hinge_chest.mp4" type="video/mp4"></video>
+          <p class="video-caption"><b>hinge_chest</b> (π<sub>0.5</sub>, inference delay of 3 steps): RTC finishes in 348 steps and ChunkResume&nbsp;+&nbsp;RTC in 330.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="real">
+    <div class="container">
+      <h2>Main Results on a Real Robot</h2>
+      <p class="text"><b>ChunkResume&nbsp;+&nbsp;RTC completes both tasks about two seconds sooner than RTC alone.</b> A fine-tuned π<sub>0.5</sub> runs asynchronously on a laptop and places four cubes into a box with a 6-DoF arm. In the cube task the cubes lie on the table, and in the turntable task they ride on a turntable that turns once in about 28&nbsp;s. Both conditions query every 15 steps and use real-time chunking (RTC) with the same guidance. ChunkResume&nbsp;+&nbsp;RTC additionally shifts the guidance target and the resume index by the regression measured at earlier switches. Since both conditions switch at every query, the comparison tests only the resume index. In each task, the two trials below ran back to back, and each releases its last cube within 0.5&nbsp;s of the median of its condition over trials without a regrasp. Both videos play in real time on one clock.</p>
+      <div class="panel reveal" style="padding:16px">
+        <div class="tabs" id="real-tabs">
+          <button class="ctl active" data-task="cube">Cube task</button>
+          <button class="ctl" data-task="turntable">Turntable task</button>
+        </div>
+        <div class="race">
+          <div class="lane rtc-lane">
+            <video id="v-rtc" muted playsinline preload="none" poster="static/video/real_rtc.jpg"><source src="static/video/real_rtc.mp4" type="video/mp4"></video>
+            <span class="tag rtc">RTC</span><span class="clock" id="clk-rtc">0.0 s</span>
+            <div class="cubes"><span>in box</span><i class="cube"></i><i class="cube"></i><i class="cube"></i><i class="cube"></i></div>
+            <div class="done" id="done-rtc">Last cube released at 26.9&nbsp;s</div>
+          </div>
+          <div class="lane cr-lane">
+            <video id="v-cr" muted playsinline preload="none" poster="static/video/real_cr.jpg"><source src="static/video/real_cr.mp4" type="video/mp4"></video>
+            <span class="tag cr">ChunkResume + RTC (ours)</span><span class="clock" id="clk-cr">0.0 s</span>
+            <div class="cubes"><span>in box</span><i class="cube"></i><i class="cube"></i><i class="cube"></i><i class="cube"></i></div>
+            <div class="done" id="done-cr">Last cube released at 23.7&nbsp;s</div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="ctl" id="play"><i class="fa-solid fa-pause"></i><span>Pause</span></button>
+          <button class="ctl" id="replay"><i class="fa-solid fa-rotate-left"></i>Replay</button>
+          <span class="spacer"></span>
+          <button class="ctl active" data-rate="1">1×</button>
+          <button class="ctl" data-rate="2">2×</button>
+        </div>
+        <svg id="timeline" aria-label="Release time of each cube in both trials. Drag to scrub."></svg>
+        <div class="stats" id="real-stats">
+          <div class="stat"><div class="v"><span class="cr">24</span> vs. <span class="rtc">18</span> of 30</div><div class="k">trials that place all four cubes in the box (Fisher exact test, p&nbsp;=&nbsp;0.16)</div></div>
+          <div class="stat"><div class="v"><span class="cr">25.9 s</span> vs. <span class="rtc">28.0 s</span></div><div class="k">mean release time of the last cube in successful trials (p&nbsp;&lt;&nbsp;0.001)</div></div>
+          <div class="stat"><div class="v"><span class="cr">0.4</span> vs. <span class="rtc">1.6</span> steps</div><div class="k">how far the new chunk is behind the current one 12 actions after the switch (p&nbsp;&lt;&nbsp;10<sup>−5</sup>)</div></div>
+        </div>
+      </div>
+      <div class="table-card reveal">
+        <table class="results-table small">
+          <caption>Both tasks, 30 trials per condition.</caption>
+          <thead><tr><th>Method</th><th>Success</th><th>Last release</th><th>Behind at switch</th><th>Behind after 12 actions</th></tr></thead>
+          <tbody>
+            <tr class="group"><td colspan="5"><i>Cube task</i></td></tr>
+            <tr><td>RTC</td><td>18/30</td><td>28.0 s</td><td>0.4</td><td>1.6</td></tr>
+            <tr class="full"><td>ChunkResume + RTC (ours)</td><td>24/30</td><td>25.9 s</td><td>0.0</td><td>0.4</td></tr>
+            <tr class="group"><td colspan="5"><i>Turntable task</i></td></tr>
+            <tr><td>RTC</td><td>25/30</td><td>25.0 s</td><td>0.4</td><td>1.6</td></tr>
+            <tr class="full"><td>ChunkResume + RTC (ours)</td><td>26/30</td><td>23.3 s</td><td>0.0</td><td>0.5</td></tr>
+          </tbody>
+        </table>
+        <p class="table-note">Last release: mean time of the last release in successful trials (Mann-Whitney U test, p&nbsp;&lt;&nbsp;0.001 in both tasks). Behind: mean control steps by which the new chunk is behind the current chunk.</p>
+      </div>
+      <div class="fig-grid">
+        <div class="fig-card reveal">
+          <a class="zoom" href="static/img/real_setup.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/real_setup.webp?v=1222" width="2400" height="1484" alt="Real-robot setup and the two tasks"></a>
+          <p class="cap">Setup. A reBot B601-RS arm with a soft parallel gripper runs joint-position control at 30&nbsp;Hz. π<sub>0.5</sub> receives a top and a wrist camera, and inference takes about 180&nbsp;ms. In the turntable task the cubes turn counterclockwise. We run 30 trials per condition and task in the order ABBA.</p>
+        </div>
+        <div class="fig-card reveal">
+          <a class="zoom" href="static/img/real_results.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/real_results.webp?v=1222" width="2400" height="1484" alt="Real-robot results in both tasks"></a>
+          <p class="cap">(a, c) Steps by which the new chunk is behind the current chunk after the switch. With RTC the regression grows while the new chunk executes, and both tasks give nearly the same curves. (b, d) In trials without a regrasp, the gap reaches 2.8&nbsp;s and 2.2&nbsp;s at the last cube.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="more">
+    <div class="container">
+      <h2>More Results</h2>
+      <h3>ALOHA with released checkpoints</h3>
+      <div class="panel reveal">
+        <div class="tabs" id="aloha-tabs">
+          <button class="ctl active" data-k="0">ACT · Transfer Cube</button>
+          <button class="ctl" data-k="1">ACT · Insertion</button>
+          <button class="ctl" data-k="2"><span>π<sub>0</sub> · Transfer Cube</span></button>
+        </div>
+        <svg id="aloha" role="img" aria-label="Successes of restarting and ChunkResume against the replanning interval on ALOHA"></svg>
+        <p class="table-note">Successes within 400 steps out of 200 episodes, the same seeds for every condition. The dashed line executes the whole chunk. ACT uses the original checkpoints, π<sub>0</sub> the checkpoint its authors released, with no further training. The example that comes with the π<sub>0</sub> checkpoint replans every 10 steps.</p>
+      </div>
+
+      <h3>Asynchronous inference</h3>
+      <div class="table-card reveal">
+        <table class="results-table small">
+          <caption>A fixed inference delay of <i>d</i> control steps (test seeds, Σ out of 250).</caption>
+          <thead><tr><th>Method</th><th>Σ</th><th>Δ successes (95% CI)</th><th>Δ steps</th></tr></thead>
+          <tbody>
+            <tr class="group"><td colspan="4"><i>ACT, d = 3</i></td></tr>
+            <tr><td><i>s</i> = 10 + latency compensation</td><td>39</td><td>+40 <span class="ci">(27, 54)</span></td><td>−28</td></tr>
+            <tr><td><i>s</i> = 30 + latency compensation</td><td>57</td><td>+22 <span class="ci">(7, 37)</span></td><td>−5</td></tr>
+            <tr><td><i>s</i> = 97 + latency compensation</td><td>60</td><td>+19 <span class="ci">(4, 34)</span></td><td>−5</td></tr>
+            <tr class="full"><td>ChunkResume (ours)</td><td>79</td><td>reference</td><td></td></tr>
+            <tr class="group"><td colspan="4"><i>ACT, d = 6</i></td></tr>
+            <tr><td><i>s</i> = 10 + latency compensation</td><td>46</td><td>+30 <span class="ci">(16, 44)</span></td><td>−16</td></tr>
+            <tr><td><i>s</i> = 30 + latency compensation</td><td>58</td><td>+18 <span class="ci">(3, 33)</span></td><td>+4</td></tr>
+            <tr><td><i>s</i> = 94 + latency compensation</td><td>55</td><td>+21 <span class="ci">(6, 36)</span></td><td>+4</td></tr>
+            <tr class="full"><td>ChunkResume (ours)</td><td>76</td><td>reference</td><td></td></tr>
+            <tr class="group"><td colspan="4"><i>π<sub>0.5</sub>, d = 3</i></td></tr>
+            <tr><td><i>s</i> = 15 + latency compensation</td><td>46</td><td>−19 <span class="ci">(−34, −4)</span></td><td>+24</td></tr>
+            <tr><td>RTC</td><td>65</td><td>reference</td><td></td></tr>
+            <tr><td>ChunkResume</td><td>48</td><td>−17 <span class="ci">(−33, −1)</span></td><td>−24</td></tr>
+            <tr class="full"><td>ChunkResume + RTC (ours)</td><td>66</td><td>+1 <span class="ci">(−13, 15)</span></td><td>−19</td></tr>
+            <tr class="group"><td colspan="4"><i>π<sub>0.5</sub>, d = 6</i></td></tr>
+            <tr><td><i>s</i> = 15 + latency compensation</td><td>44</td><td>−17 <span class="ci">(−32, −2)</span></td><td>+28</td></tr>
+            <tr><td>RTC</td><td>61</td><td>reference</td><td></td></tr>
+            <tr><td>ChunkResume</td><td>64</td><td>+3 <span class="ci">(−13, 19)</span></td><td>−15</td></tr>
+            <tr class="full"><td>ChunkResume + RTC (ours)</td><td>70</td><td>+9 <span class="ci">(−6, 24)</span></td><td>−13</td></tr>
+          </tbody>
+        </table>
+        <p class="table-note">Δ compares each row with the reference on the same 250 episodes: ChunkResume minus the row on ACT, and the row minus RTC on π<sub>0.5</sub>. Δ steps is the median step difference in the same order on episodes where both succeed (negative is faster). The long horizon on ACT is <i>s</i>&nbsp;=&nbsp;100&nbsp;−&nbsp;<i>d</i>, so that the current chunk covers the delay.</p>
+      </div>
+
+      <h3>Ablation and reaction to a moved target</h3>
+      <div class="fig-grid">
+        <div class="fig-card reveal">
+          <a class="zoom" href="static/img/ablation.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/ablation.webp?v=1222" width="2400" height="1484" alt="Ablation"></a>
+          <p class="cap">Ablation on confirmation seeds (three tasks, 300 episodes per policy and variant). On ACT, switching at every query lowers success from 118 to 91, and dropping the <i>r</i><sub>track</sub> test lowers it to 99.</p>
+        </div>
+        <div class="fig-card reveal">
+          <a class="zoom" href="static/img/perturb.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/perturb.webp?v=1222" width="2400" height="1484" alt="Reaction to a moved target"></a>
+          <p class="cap">The placement mat moves by 14 or 20&nbsp;cm five steps after a restored state (62 points, ACT). ChunkResume reacts after a median of 15 steps for the 14&nbsp;cm move, against 5 for <i>s</i>&nbsp;=&nbsp;10 and 95 for <i>s</i>&nbsp;=&nbsp;100, and still passes 59 of 62 points.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="insight">
+    <div class="container">
+      <h2>Why Short Horizons Are Slow</h2>
+      <p class="text">From restored placement states, replanning every 20 steps passes 39 of 139 points within the step limit, against 78 for <i>s</i>&nbsp;=&nbsp;100. With 300 extra steps the counts become 131 and 134, so 92% of the gap disappears. Short horizons therefore lose mainly time. Changing the actuator gains then shows that the regression follows the tracking lag.</p>
+      <div class="fig-grid">
+        <div class="fig-card reveal">
+          <a class="zoom" href="static/img/horizon_success.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/horizon_success.webp?v=1222" width="2400" height="1484" alt="Success within the step limit and with 300 extra steps"></a>
+          <p class="cap">Extra time helps shorter horizons more than the longest one and changes the ranking on <i>transfer_gate</i>. Filled: within the benchmark limit. Hollow: with 300 extra steps. 100 full episodes per task and horizon.</p>
+        </div>
+        <div class="fig-card reveal">
+          <a class="zoom" href="static/img/gain.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/gain.webp?v=1222" width="2400" height="1484" alt="Regression against tracking lag"></a>
+          <p class="cap">(a) The regression per switch against the tracking lag when the actuator gains change. Doubling stiffness and damping together keeps the lag of the default and also its regression. (b) A fixed resume index of 3, matched to the default lag, is slower than chunk alignment when the lag grows.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="bibtex">
+    <div class="container">
+      <div class="bibtex-header">
+        <h2>BibTeX</h2>
+        <button type="button" class="ctl" id="copy"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+      </div>
+      <pre><code id="bibtex-code">@article{bu2026resume,
+  title   = {Resume, Don't Restart: Replanning without Progress Regression in Action-Chunked Robot Policies},
+  author  = {Bu, Weijue and Zhang, Jingfeng and Wang, Jilong and Lyu, Qiheng and Ma, Xingjun},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</code></pre>
+    </div>
+  </section>
+
+  <footer class="footer"><div class="container center"><div class="labs"><img class="teai" src="static/img/teai-logo.png" width="1099" height="143" alt="Institute of Trustworthy Embodied AI, Fudan University"><img class="rise" src="static/img/riseai-lab-wordmark.svg" width="579" height="151" alt="RISE-AI Lab"><img class="mt" src="static/img/moore-threads-logo.png" width="518" height="148" alt="Moore Threads"></div>© 2026 The authors · Fudan University and Moore Threads Academy</div></footer>
+
+  <script>
+  (function () {
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var css = getComputedStyle(document.documentElement);
+    var C = { restart: "#2b7bba", cr: "#d0652c", long: "#5d6d7e", navy: "#1f3b73", red: "#d62728", grid: "#e8ecf1", muted: "#6b7280", arm: "#9aa5b1" };
+    var HAND = '"Comic Neue", "Comic Sans MS", cursive';
+
+    /* ---------- reveal on scroll ---------- */
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { rootMargin: "0px 0px -8% 0px" });
+    document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+
+    /* ---------- section nav ---------- */
+    var toc = document.querySelectorAll(".toc a"), secs = Array.prototype.map.call(toc, function (a) { return document.querySelector(a.getAttribute("href")); }), cur = -1;
+    function mark() {
+      var k = -1;
+      secs.forEach(function (s, i) { if (s.getBoundingClientRect().top < 120) k = i; });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) k = secs.length - 1;
+      if (k === cur) return;
+      cur = k;
+      toc.forEach(function (a, i) { a.classList.toggle("on", i === k); });
+      if (k >= 0) { var bar = toc[k].parentNode; bar.scrollLeft = toc[k].offsetLeft - bar.offsetLeft - 40; }
+    }
+    window.addEventListener("scroll", mark, { passive: true }); mark();
+
+    function setupCanvas(cv, h) {
+      var dpr = window.devicePixelRatio || 1, w = cv.clientWidth;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      var g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return { g: g, w: w, h: h };
+    }
+
+    /* ---------- toy explainer ---------- */
+    var P = 120, LIMIT = 3000;
+    function simulate(s, lag, restart) {
+      var cmd = [], arm = [], c = 0, T = Infinity;
+      for (var t = 0; t < LIMIT; t++) {
+        var a = t - lag >= 0 ? cmd[t - lag] : 0;           // the arm reaches the command sent lag steps earlier
+        arm.push(a);
+        if (a >= P) { T = t; break; }
+        if (restart && t > 0 && t % s === 0) c = a;          // the new chunk starts at the arm
+        c = Math.min(c + 1, P);
+        cmd.push(c);
+      }
+      return { cmd: cmd, arm: arm, T: T };
+    }
+    var ks = document.getElementById("k-s"), kd = document.getElementById("k-d"), plot = document.getElementById("plot");
+    var sim = null, t0 = null, raf = null, ex = { t: 0 };
+    function fmtT(T) { return isFinite(T) ? T + " steps" : "never finishes"; }
+    function recompute() {
+      var s = +ks.value, lag = +kd.value;
+      document.getElementById("k-s-v").textContent = s; document.getElementById("k-d-v").textContent = lag;
+      var r = simulate(s, lag, true), c = simulate(s, lag, false);
+      var xmax = isFinite(r.T) ? Math.max(r.T, c.T) : Math.max(4 * c.T, 400);
+      sim = { s: s, lag: lag, r: r, c: c, xmax: Math.min(xmax * 1.04, LIMIT) };
+      var ro = document.getElementById("readout");
+      var extra = isFinite(r.T) ? Math.round(100 * (r.T / c.T - 1)) : null;
+      ro.innerHTML = '<span class="r">Restart</span>: <b>' + fmtT(r.T) + '</b><br><span class="c">ChunkResume</span>: <b>' + fmtT(c.T) + '</b><br>' +
+        (lag === 0 ? "Without lag, the two coincide." :
+         extra === null ? "With <i>s</i> ≤ ℓ, every restart undoes the motion of the last chunk." :
+         "Each switch loses about ℓ = " + lag + " steps, so the restart needs <b>" + extra + "%</b> more steps.");
+      replay();
+    }
+    function drawPlot(tNow) {
+      var o = setupCanvas(plot, 300), g = o.g, W = o.w, H = o.h, L = 46, R = 12, T = 12, B = 34;
+      var X = function (t) { return L + (W - L - R) * t / sim.xmax; }, Y = function (p) { return T + (H - T - B) * (1 - p / P); };
+      g.clearRect(0, 0, W, H);
+      g.strokeStyle = C.grid; g.lineWidth = 1; g.font = "13px " + HAND; g.fillStyle = C.muted;
+      for (var p = 0; p <= P; p += 30) { g.beginPath(); g.moveTo(L, Y(p)); g.lineTo(W - R, Y(p)); g.stroke(); g.textAlign = "right"; g.fillText(p, L - 6, Y(p) + 4); }
+      var step = Math.pow(10, Math.floor(Math.log10(sim.xmax / 4))); var tick = [1, 2, 5].map(function (m) { return m * step; }).find(function (v) { return sim.xmax / v <= 6; }) || 10 * step;
+      g.textAlign = "center";
+      for (var x = 0; x <= sim.xmax; x += tick) g.fillText(x, X(x), H - B + 18);
+      g.fillText("control step", (L + W - R) / 2, H - 2);
+      g.save(); g.translate(12, (T + H - B) / 2); g.rotate(-Math.PI / 2); g.fillText("task progress", 0, 0); g.restore();
+      function line(arr, color, width, dash, upto, markBack) {
+        g.setLineDash(dash || []); g.lineWidth = width; g.lineJoin = "round";
+        var n = Math.min(arr.length, upto + 1);
+        g.strokeStyle = color; g.beginPath();
+        for (var i = 0; i < n; i++) { if (i === 0) g.moveTo(X(i), Y(arr[i])); else g.lineTo(X(i), Y(arr[i])); }
+        g.stroke();
+        if (markBack) {
+          g.setLineDash([]); g.strokeStyle = C.red; g.lineWidth = width + 2.6; g.lineCap = "round";
+          for (var j = 1; j < n; j++) if (arr[j] < arr[j - 1] - 0.5) { g.beginPath(); g.moveTo(X(j - 1), Y(arr[j - 1])); g.lineTo(X(j), Y(arr[j])); g.stroke(); }
+        }
+        g.setLineDash([]);
+      }
+      line(sim.r.arm, C.arm, 1.3, [4, 3], tNow);
+      line(sim.c.arm, "#e3b08f", 1.3, [4, 3], tNow);
+      line(sim.c.cmd, C.cr, 2.4, null, tNow);
+      line(sim.r.cmd, C.restart, 2.4, null, tNow, true);
+      [["r", C.restart], ["c", C.cr]].forEach(function (k) {
+        var T2 = sim[k[0]].T; if (isFinite(T2) && tNow >= T2) { g.fillStyle = k[1]; g.beginPath(); g.arc(X(T2), Y(P), 5, 0, 7); g.fill(); }
+      });
+      if (tNow < sim.xmax) { g.strokeStyle = "rgba(31,59,115,.35)"; g.lineWidth = 1; g.beginPath(); g.moveTo(X(tNow), T); g.lineTo(X(tNow), H - B); g.stroke(); }
+      ["r", "c"].forEach(function (k) {
+        var a = sim[k].arm, i = Math.min(a.length - 1, tNow), f = Math.min(1, a[i] / P);
+        document.getElementById("bar-" + k).style.width = (100 * f).toFixed(1) + "%";
+        var T2 = sim[k].T;
+        document.getElementById("num-" + k).textContent = isFinite(T2) && tNow >= T2 ? "done at " + T2 : "step " + Math.min(tNow, Math.round(sim.xmax));
+      });
+    }
+    function frame(ts) {
+      if (t0 === null) t0 = ts;
+      var rate = sim.xmax / 7;                               // one run takes about seven seconds
+      var t = Math.floor((ts - t0) / 1000 * rate);
+      drawPlot(Math.min(t, Math.ceil(sim.xmax)));
+      if (t < sim.xmax) raf = requestAnimationFrame(frame);
+    }
+    function replay() { cancelAnimationFrame(raf); t0 = null; if (reduce) drawPlot(Math.ceil(sim.xmax)); else raf = requestAnimationFrame(frame); }
+    ks.addEventListener("input", recompute); kd.addEventListener("input", recompute);
+    document.getElementById("k-play").addEventListener("click", replay);
+    var exStarted = false;
+    new IntersectionObserver(function (es) { if (es[0].isIntersecting && !exStarted) { exStarted = true; recompute(); } }, { threshold: 0.35 }).observe(plot);
+    window.addEventListener("resize", function () { if (sim) drawPlot(Math.ceil(sim.xmax)); });
+    document.fonts.ready.then(function () { if (sim) drawPlot(Math.ceil(sim.xmax)); if (alShown) drawAloha(alK, 1); });
+
+    /* ---------- real-robot race ---------- */
+    // cube task: cubes_to_box_soft rollout_127 (RTC) / 128 (ChunkResume + RTC), 2026-11-23
+    // turntable task: turntable_cubes_ab1130 rollout_043 (RTC) / 042 (ChunkResume + RTC), 2026-11-30 (真机/脚本/export_race_video.py)
+    var REAL = {
+      cube: { dur: 28.0, video: ["real_rtc", "real_cr"], rel: [[8.00, 13.94, 20.58, 26.94], [7.08, 12.14, 17.42, 23.71]],
+        stats: [["24", "18", " of 30", "trials that place all four cubes in the box (Fisher exact test, p&nbsp;=&nbsp;0.16)"],
+                ["25.9 s", "28.0 s", "", "mean release time of the last cube in successful trials (p&nbsp;&lt;&nbsp;0.001)"],
+                ["0.4", "1.6", " steps", "how far the new chunk is behind the current one 12 actions after the switch (p&nbsp;&lt;&nbsp;10<sup>−5</sup>)"]] },
+      turntable: { dur: 26.0, video: ["real_tt_rtc", "real_tt_cr"], rel: [[7.34, 13.65, 19.31, 24.57], [6.62, 12.01, 16.82, 21.91]],
+        stats: [["26", "25", " of 30", "trials that place all four cubes in the box (Fisher exact test, p&nbsp;=&nbsp;1.0)"],
+                ["23.3 s", "25.0 s", "", "mean release time of the last cube in successful trials (p&nbsp;&lt;&nbsp;0.001)"],
+                ["0.5", "1.6", " steps", "how far the new chunk is behind the current one 12 actions after the switch (p&nbsp;&lt;&nbsp;10<sup>−5</sup>)"]] }
+    };
+    var DUR = REAL.cube.dur;
+    var lanes = [
+      { v: document.getElementById("v-rtc"), clk: document.getElementById("clk-rtc"), done: document.getElementById("done-rtc"), cubes: document.querySelectorAll(".rtc-lane .cube"), rel: REAL.cube.rel[0], color: C.restart, name: "RTC" },
+      { v: document.getElementById("v-cr"), clk: document.getElementById("clk-cr"), done: document.getElementById("done-cr"), cubes: document.querySelectorAll(".cr-lane .cube"), rel: REAL.cube.rel[1], color: C.cr, name: "ChunkResume + RTC" }
+    ];
+    var playing = false, rate = 1, restartTimer = null, svg = document.getElementById("timeline");
+    var playBtn = document.getElementById("play");
+    function setBtn() { playBtn.innerHTML = playing ? '<i class="fa-solid fa-pause"></i><span>Pause</span>' : '<i class="fa-solid fa-play"></i><span>Play</span>'; }
+    function drawTimeline(now) {
+      var W = svg.clientWidth, H = 118, L = 150, R = 20, x = function (t) { return L + (W - L - R) * t / DUR; };
+      var s = '<g font-family=\'' + HAND + '\' font-size="13">';
+      for (var t = 0; t <= DUR; t += 4) s += '<line x1="' + x(t) + '" x2="' + x(t) + '" y1="14" y2="92" stroke="#eef1f5"/><text x="' + x(t) + '" y="110" text-anchor="middle" fill="#6b7280">' + t + ' s</text>';
+      lanes.forEach(function (ln, k) {
+        var y = 30 + k * 40;
+        s += '<text x="' + (L - 12) + '" y="' + (y + 4) + '" text-anchor="end" fill="' + ln.color + '" font-weight="700">' + ln.name + '</text>';
+        s += '<line x1="' + x(0) + '" x2="' + x(DUR) + '" y1="' + y + '" y2="' + y + '" stroke="#dfe4ea" stroke-width="6" stroke-linecap="round"/>';
+        s += '<line x1="' + x(0) + '" x2="' + x(Math.min(now, ln.rel[3])) + '" y1="' + y + '" y2="' + y + '" stroke="' + ln.color + '" stroke-opacity=".35" stroke-width="6" stroke-linecap="round"/>';
+        ln.rel.forEach(function (r, i) {
+          var on = now >= r;
+          s += '<rect x="' + (x(r) - 7) + '" y="' + (y - 7) + '" width="14" height="14" fill="' + (on ? ln.color : "#fff") + '" stroke="' + ln.color + '" stroke-width="2"/>';
+          if (i === 3) s += '<text x="' + x(r) + '" y="' + (k === 0 ? y - 12 : y + 22) + '" text-anchor="middle" fill="' + ln.color + '" font-size="12" font-weight="700">' + r.toFixed(1) + ' s</text>';
+        });
+      });
+      var g1 = lanes[1].rel[3], g0 = lanes[0].rel[3];
+      if (now >= g0) s += '<path d="M' + x(g1) + ' 52 L' + x(g0) + ' 52" stroke="#2e8b57" stroke-width="2" marker-end="url(#ah)" marker-start="url(#ah)"/><text x="' + (x(g1) - 10) + '" y="56" text-anchor="end" fill="#2e8b57" font-weight="700">' + (g0 - g1).toFixed(1) + ' s sooner</text>';
+      s += '<line x1="' + x(now) + '" x2="' + x(now) + '" y1="10" y2="94" stroke="#1f3b73" stroke-width="2"/></g>';
+      s = '<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#2e8b57"/></marker></defs>' + s;
+      svg.innerHTML = s;
+    }
+    function update() {
+      var now = lanes[0].v.currentTime || 0;
+      lanes.forEach(function (ln) {
+        ln.clk.textContent = now.toFixed(1) + " s";
+        var n = ln.rel.filter(function (r) { return now >= r; }).length;
+        ln.cubes.forEach(function (c, i) { c.classList.toggle("on", i < n); });
+        ln.done.classList.toggle("show", n === 4);
+      });
+      if (Math.abs(lanes[1].v.currentTime - now) > 0.08) lanes[1].v.currentTime = now;
+      drawTimeline(now);
+      requestAnimationFrame(update);
+    }
+    function play() { playing = true; setBtn(); lanes.forEach(function (ln) { ln.v.playbackRate = rate; var p = ln.v.play(); if (p) p.catch(function () {}); }); }
+    function pause() { playing = false; setBtn(); lanes.forEach(function (ln) { ln.v.pause(); }); }
+    function seek(t) { lanes.forEach(function (ln) { ln.v.currentTime = Math.max(0, Math.min(DUR - 0.05, t)); }); }
+    playBtn.addEventListener("click", function () { playing ? pause() : play(); });
+    document.getElementById("replay").addEventListener("click", function () { seek(0); play(); });
+    document.querySelectorAll("[data-rate]").forEach(function (b) {
+      b.addEventListener("click", function () { rate = +b.dataset.rate; document.querySelectorAll("[data-rate]").forEach(function (o) { o.classList.toggle("active", o === b); }); lanes.forEach(function (ln) { ln.v.playbackRate = rate; }); });
+    });
+    lanes[0].v.addEventListener("ended", function () { playing = false; setBtn(); clearTimeout(restartTimer); restartTimer = setTimeout(function () { if (!playing && inView) { seek(0); play(); } }, 2500); });
+    function scrub(ev) { var r = svg.getBoundingClientRect(), L = 150, R = 20; seek(DUR * (ev.clientX - r.left - L) / (r.width - L - R)); }
+    var dragging = false;
+    svg.addEventListener("pointerdown", function (e) { dragging = true; svg.setPointerCapture(e.pointerId); scrub(e); });
+    svg.addEventListener("pointermove", function (e) { if (dragging) scrub(e); });
+    svg.addEventListener("pointerup", function () { dragging = false; });
+    var inView = false;
+    var near = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { near.disconnect(); lanes.forEach(function (ln) { ln.v.preload = "auto"; }); } }, { rootMargin: "1500px 0px" });
+    near.observe(document.querySelector(".race"));
+    new IntersectionObserver(function (es) { inView = es[0].isIntersecting; if (inView && !playing && !reduce && (lanes[0].v.currentTime || 0) < DUR - 0.1) play(); else if (!inView && playing) pause(); }, { threshold: 0.4 }).observe(document.querySelector(".race"));
+    function setTask(key) {
+      var T = REAL[key], wasPlaying = playing;
+      pause(); clearTimeout(restartTimer);
+      DUR = T.dur;
+      lanes.forEach(function (ln, k) {
+        ln.rel = T.rel[k];
+        ln.done.innerHTML = "Last cube released at " + ln.rel[3].toFixed(1) + "&nbsp;s";
+        ln.v.poster = "static/video/" + T.video[k] + ".jpg";
+        ln.v.src = "static/video/" + T.video[k] + ".mp4";
+        ln.v.load();
+      });
+      document.getElementById("real-stats").innerHTML = T.stats.map(function (r) {
+        return '<div class="stat"><div class="v"><span class="cr">' + r[0] + '</span> vs. <span class="rtc">' + r[1] + '</span>' + r[2] + '</div><div class="k">' + r[3] + '</div></div>';
+      }).join("");
+      document.querySelectorAll("#real-tabs [data-task]").forEach(function (o) { o.classList.toggle("active", o.dataset.task === key); });
+      if (wasPlaying || inView) lanes[0].v.addEventListener("loadeddata", function () { seek(0); if (inView) play(); }, { once: true });
+    }
+    document.querySelectorAll("#real-tabs [data-task]").forEach(function (b) {
+      b.addEventListener("click", function () { if (!b.classList.contains("active")) setTask(b.dataset.task); });
+    });
+    setBtn(); requestAnimationFrame(update);
+
+    /* ---------- Σ bar chart ---------- */
+    var SUM = {
+      act: [["Fixed horizons"], ["Short horizon", 43, "fixed"], ["Mid horizon", 62, "fixed"], ["Long horizon", 54, "fixed"], ["Adaptive methods"], ["PACE", 56], ["ChunkTrust", 50], ["AAC", 51], ["TDHD", 50], [""], ["ChunkResume (ours)", 79, "ours"]],
+      pi05: [["Fixed horizons"], ["Short horizon", 37, "fixed"], ["Mid horizon", 46, "fixed"], ["Long horizon", 47, "fixed"], ["Adaptive methods"], ["PACE", 38], ["ChunkTrust", 49], ["AAC", 20], ["TDHD", 31], ["AutoHorizon", 40], ["DVAC", 30], [""], ["ChunkResume (ours)", 55, "ours"]]
+    };
+    var sumEl = document.getElementById("sum-chart");
+    function drawSum(pol, animate) {
+      var rows = SUM[pol], max = 90, h = "";
+      rows.forEach(function (r) {
+        if (r.length === 1) { h += r[0] ? '<div class="grp">' + r[0] + '</div>' : '<div style="height:6px"></div>'; return; }
+        h += '<div class="row"><span class="nm' + (r[2] === "ours" ? " ours" : "") + '">' + r[0] + '</span><div class="track"><div class="fill ' + (r[2] || "") + '" data-w="' + (100 * r[1] / max).toFixed(1) + '"></div></div><span class="val">' + r[1] + '</span></div>';
+      });
+      sumEl.innerHTML = h;
+      var fills = sumEl.querySelectorAll(".fill");
+      var go = function () { fills.forEach(function (f) { f.style.width = f.dataset.w + "%"; }); };
+      if (animate && !reduce) requestAnimationFrame(function () { requestAnimationFrame(go); }); else { fills.forEach(function (f) { f.style.transition = "none"; }); go(); }
+    }
+    var sumShown = false;
+    new IntersectionObserver(function (es) { if (es[0].isIntersecting && !sumShown) { sumShown = true; drawSum("act", true); } }, { threshold: 0.3 }).observe(sumEl);
+    document.querySelectorAll("#sum-tabs [data-pol]").forEach(function (b) {
+      b.addEventListener("click", function () { document.querySelectorAll("#sum-tabs [data-pol]").forEach(function (o) { o.classList.toggle("active", o === b); }); sumShown = true; drawSum(b.dataset.pol, true); });
+    });
+
+    /* ---------- ALOHA chart ---------- */
+    var AL = [
+      { s: [5, 10, 20, 50], rs: [3, 9, 126, 141], cr: [151, 156, 155, 159], whole: 160, wholeS: 100 },
+      { s: [5, 10, 20, 50], rs: [0, 0, 18, 47], cr: [17, 29, 32, 41], whole: 36, wholeS: 100 },
+      { s: [5, 10, 25], rs: [93, 115, 142], cr: [134, 143, 147], whole: 152, wholeS: 50 }
+    ];
+    var alEl = document.getElementById("aloha"), alK = 0, alProg = 1;
+    function drawAloha(k, f) {
+      var d = AL[k], W = alEl.clientWidth, H = 300, L = 52, R = 110, T = 18, B = 44;
+      var n = d.s.length, X = function (i) { return L + (W - L - R) * (i + 0.5) / n; }, Y = function (v) { return T + (H - T - B) * (1 - v / 200); };
+      var s = '<g font-family=\'' + HAND + '\' font-size="13" fill="#6b7280">';
+      for (var v = 0; v <= 200; v += 50) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#e8ecf1"/><text x="' + (L - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + v + '</text>';
+      d.s.forEach(function (sv, i) { s += '<text x="' + X(i) + '" y="' + (H - B + 20) + '" text-anchor="middle">' + sv + '</text>'; });
+      s += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 4) + '" text-anchor="middle">replanning interval s</text>';
+      s += '<text transform="translate(14 ' + ((T + H - B) / 2) + ') rotate(-90)" text-anchor="middle">successes / 200</text>';
+      s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(d.whole) + '" y2="' + Y(d.whole) + '" stroke="#5d6d7e" stroke-dasharray="6 5" stroke-width="1.6"/>';
+      s += '<text x="' + (L + 6) + '" y="' + (Y(d.whole) - 25) + '" fill="#5d6d7e">whole chunk, s = ' + d.wholeS + ': ' + d.whole + '</text>';
+      [["rs", C.restart, "restart"], ["cr", C.cr, "ChunkResume"]].forEach(function (m) {
+        var pts = d[m[0]].map(function (v, i) { return [X(i), Y(v * f)]; });
+        s += '<polyline points="' + pts.map(function (p) { return p.join(","); }).join(" ") + '" fill="none" stroke="' + m[1] + '" stroke-width="3" stroke-linejoin="round"/>';
+        pts.forEach(function (p, i) {
+          var v = d[m[0]][i], below = m[0] === "rs" && v >= 30;   // low restart labels go above the point, clear of the axis
+          var dy = m[0] === "cr" ? -12 : (below ? 22 : -12);
+          s += '<rect x="' + (p[0] - 6) + '" y="' + (p[1] - 6) + '" width="12" height="12" fill="' + m[1] + '"/><text x="' + p[0] + '" y="' + (p[1] + dy) + '" text-anchor="middle" fill="' + m[1] + '" font-weight="700">' + Math.round(v * f) + '</text>';
+        });
+        var lp = pts[pts.length - 1], other = m[0] === "cr" ? d.rs : d.cr, gap = Y(other[other.length - 1] * f) - lp[1];
+        var off = Math.abs(gap) < 18 ? (gap > 0 ? -9 : 9) : 0;
+        s += '<text x="' + (W - R + 10) + '" y="' + (lp[1] + 4 + off) + '" fill="' + m[1] + '" font-weight="700">' + m[2] + '</text>';
+      });
+      alEl.setAttribute("viewBox", "0 0 " + W + " " + H); alEl.innerHTML = s + "</g>";
+    }
+    function animAloha(k) {
+      alK = k; if (reduce) { drawAloha(k, 1); return; }
+      var start = null;
+      (function step(ts) { if (start === null) start = ts; var f = Math.max(0, Math.min(1, (ts - start) / 700)); f = 1 - Math.pow(1 - f, 3); drawAloha(k, f); if (f < 1) requestAnimationFrame(step); })(performance.now());
+    }
+    var alShown = false;
+    new IntersectionObserver(function (es) { if (es[0].isIntersecting && !alShown) { alShown = true; animAloha(0); } }, { threshold: 0.3 }).observe(alEl);
+    document.querySelectorAll("#aloha-tabs [data-k]").forEach(function (b) {
+      b.addEventListener("click", function () { document.querySelectorAll("#aloha-tabs [data-k]").forEach(function (o) { o.classList.toggle("active", o === b); }); alShown = true; animAloha(+b.dataset.k); });
+    });
+    window.addEventListener("resize", function () { if (alShown) drawAloha(alK, 1); });
+
+    /* ---------- BibTeX ---------- */
+    document.getElementById("copy").addEventListener("click", function () {
+      var b = this, label = b.querySelector("span"), text = document.getElementById("bibtex-code").textContent.trim();
+      function done() { label.textContent = "Copied"; setTimeout(function () { label.textContent = "Copy"; }, 1800); }
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done); return; }
+      var t = document.createElement("textarea"); t.value = text; t.style.position = "absolute"; t.style.left = "-9999px";
+      document.body.appendChild(t); t.select(); document.execCommand("copy"); document.body.removeChild(t); done();
+    });
+  })();
+  </script>
+</body>
+</html>
