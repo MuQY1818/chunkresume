@@ -189,16 +189,16 @@ The first command downloads the paper checkpoint, runs test seed 2200 and append
 
 <p align="center"><img src="assets/method.webp" width="100%" alt="ChunkResume overview"></p>
 
-<sub>The figure uses the paper's notation: `i` is the next action index, `H` the chunk length, `δ̂` the chunk-alignment shift (the regression), `λ̂` the tracking-alignment offset, and `D(δ̂)/u` the plan residual normalized by the motion unit and compared against `c`. In the code, `Decision.r_plan` is not normalized and is compared against `c * motion_unit`, and `Decision.lag` holds `λ̂`.</sub>
+<sub>The figure uses the paper's notation: `i` is the next action index, `H` the chunk length, `δ̂` the chunk-alignment shift (the regression), `λ̂` the tracking-alignment offset, and `r_plan = min D(σ)/u` the plan residual in units of the motion unit `u`, compared against `c`. In the code, `Decision.r_plan` is not normalized and is compared against `c * motion_unit`, and `Decision.lag` holds `λ̂`.</sub>
 
-At each query, with `i` the index of the next action of the current chunk, ChunkResume runs two time-delay estimates.
+For each new chunk, with `i` the index of the next action of the current chunk, ChunkResume first computes four quantities from two time-delay estimates.
 
 | Alignment | Slides | Result | Residual |
 |---|---|---|---|
 | **chunk** | the new chunk along the current chunk (normalized actions) | shift `δ̂` (`Decision.delta`) | `r_plan` |
 | **tracking** | the last `w` commands along the measured joints | offset `λ̂` (`Decision.lag`) | `r_track` |
 
-The resume index follows from the first rule that applies.
+It then switches at the first condition that holds, which also gives the resume index.
 
 | Condition | Resume index | `Decision.reason` |
 |---|---|---|
@@ -217,17 +217,54 @@ The policy is queried with the observed arm state, and a position actuator reach
 
 ## Results
 
-Successes within the benchmark step limit on test seeds 2200–2249, out of 250 episodes per policy (five DuoBench tasks × 50).
+### Simulation: DuoBench
 
-| Method | ACT | π0.5 |
-|---|:-:|:-:|
-| Short horizon (restart every 10 / 15 steps) | 43 | 37 |
-| Mid horizon (30) | 62 | 46 |
-| Long horizon (100 / 50) | 54 | 47 |
-| Best of PACE, ChunkTrust, AAC, TDHD, AutoHorizon, DVAC | 56 | 49 |
-| **ChunkResume** | **79** | **55** |
+Successes within the benchmark step limit on test seeds 2200–2249, 50 episodes per task and 250 in total. Best total in bold.
 
-With asynchronous π0.5 and a latency of six control steps, ChunkResume + RTC succeeds in 70 episodes against 61 for RTC alone. On ALOHA Transfer Cube with the released checkpoints, restarting every 10 steps succeeds in 9 of 200 episodes with ACT and in 115 with π0, against 156 and 143 with ChunkResume. The paper gives the per-task table, paired confidence intervals, the ablation and both ALOHA tasks.
+**ACT**
+
+| Method | carry_pot | transfer_gate | transfer_cube | hinge_chest | spring_door | Total |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Short horizon (`s = 10`) | 27 | 0 | 1 | 5 | 10 | 43 |
+| Mid horizon (`s = 30`) | 27 | 8 | 6 | 7 | 14 | 62 |
+| Long horizon (`s = 100`) | 13 | 9 | 8 | 9 | 15 | 54 |
+| PACE | 28 | 4 | 4 | 5 | 15 | 56 |
+| ChunkTrust | 14 | 5 | 8 | 9 | 14 | 50 |
+| AAC | 25 | 2 | 6 | 8 | 10 | 51 |
+| TDHD | 27 | 0 | 4 | 6 | 13 | 50 |
+| **ChunkResume** | 33 | 16 | 6 | 5 | 19 | **79** |
+
+**π0.5**
+
+| Method | carry_pot | transfer_gate | transfer_cube | hinge_chest | spring_door | Total |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Short horizon (`s = 15`) | 23 | 0 | 1 | 9 | 4 | 37 |
+| Mid horizon (`s = 30`) | 17 | 8 | 5 | 12 | 4 | 46 |
+| Long horizon (`s = 50`) | 13 | 11 | 4 | 13 | 6 | 47 |
+| PACE | 22 | 0 | 1 | 11 | 4 | 38 |
+| ChunkTrust | 22 | 9 | 2 | 12 | 4 | 49 |
+| AAC | 16 | 0 | 0 | 4 | 0 | 20 |
+| TDHD | 25 | 0 | 0 | 6 | 0 | 31 |
+| AutoHorizon | 22 | 1 | 1 | 13 | 3 | 40 |
+| DVAC | 22 | 1 | 2 | 2 | 3 | 30 |
+| **ChunkResume** | 19 | 11 | 5 | 15 | 5 | **55** |
+
+### Real robot
+
+Asynchronous π0.5 on a 6-DoF arm, 30 trials per method and task. "Last release" is the mean time at which the last of four cubes is released in successful trials, and "behind" is the mean number of control steps by which the new chunk trails the current chunk 12 actions after a switch.
+
+| Task | Method | Success | Last release (s) | Behind (steps) |
+|---|---|:-:|:-:|:-:|
+| Cube | RTC | 18/30 | 28.0 | 1.6 |
+| | **ChunkResume + RTC** | **24/30** | **25.9** | **0.4** |
+| Turntable | RTC | 25/30 | 25.0 | 1.6 |
+| | **ChunkResume + RTC** | **26/30** | **23.3** | **0.5** |
+
+The time saved is significant in both tasks (Mann-Whitney U test, p < 0.001). The success rates do not differ significantly.
+
+### Asynchronous inference and ALOHA
+
+With asynchronous π0.5 and a latency of six control steps, ChunkResume + RTC succeeds in 70 episodes against 61 for RTC alone. On ALOHA Transfer Cube with the released checkpoints, restarting every 10 steps succeeds in 9 of 200 episodes with ACT and in 115 with π0, against 156 and 143 with ChunkResume. The paper gives paired confidence intervals, the ablation and both ALOHA tasks.
 
 <details>
 <summary><b>The five DuoBench tasks</b></summary>
@@ -243,7 +280,7 @@ With asynchronous π0.5 and a latency of six control steps, ChunkResume + RTC su
 
 ## Reproducing the paper
 
-[`benchmarks/`](benchmarks) reproduces the synchronous simulation experiments with the paper checkpoints, seeds and calibrated constants: the main DuoBench comparison (Table 3), the ALOHA table (Table 4) and the ablation. It needs Linux with EGL rendering, an NVIDIA GPU with CUDA or a Moore Threads GPU with MUSA, and DuoBench or gym-aloha. [`benchmarks/README.md`](benchmarks/README.md) describes the environment and gives the command of every table row. Run the commands from the root of the source tree.
+[`benchmarks/`](benchmarks) reproduces the synchronous simulation experiments with the paper checkpoints, seeds and calibrated constants: the main DuoBench comparison (Table 3), the ALOHA table (Table 5) and the ablation. It needs Linux with EGL rendering, an NVIDIA GPU with CUDA or a Moore Threads GPU with MUSA, and DuoBench or gym-aloha. [`benchmarks/README.md`](benchmarks/README.md) describes the environment and gives the command of every table row. Run the commands from the root of the source tree.
 
 ```bash
 python -m benchmarks.run --task transfer_gate --policy act --method chunkresume
@@ -292,4 +329,6 @@ We build on [DuoBench](https://huggingface.co/RobotControlStack), [LeRobot](http
 
 <p align="center">
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/riseai_lab_dark.svg"><img src="assets/riseai_lab_light.svg" width="140" alt="RISE-AI Lab"></picture>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/moore_threads_dark.png"><img src="assets/moore_threads_light.png" width="150" alt="Moore Threads"></picture>
 </p>
