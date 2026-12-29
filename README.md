@@ -189,13 +189,13 @@ The first command downloads the paper checkpoint, runs test seed 2200 and append
 
 <p align="center"><img src="assets/method.webp" width="100%" alt="ChunkResume overview"></p>
 
-<sub>The figure uses the paper's notation: `i` is the next action index, `H` the chunk length, `δ̂` the estimated total lag from chunk alignment, `λ̂` the estimated tracking lag from tracking alignment, and `r_plan = min D(σ)/u` the plan residual in units of the motion unit `u`, compared against `c`. In the code, `Decision.r_plan` is not normalized and is compared against `c * motion_unit`, and `Decision.lag` holds `λ̂`.</sub>
+<sub>The figure uses the paper's notation: `i` is the next action index, `H` the chunk length, `δ̂` the estimated chunk lag from chunk alignment, `λ̂` the estimated tracking lag from tracking alignment, and `r_plan = min D(σ)/u` the plan residual in units of the motion unit `u`, compared against `c`. In the code, `Decision.r_plan` is not normalized and is compared against `c * motion_unit`, and `Decision.lag` holds `λ̂`.</sub>
 
 For each new chunk, with `i` the index of the next action of the current chunk, ChunkResume first computes four quantities from two time-delay estimates.
 
 | Alignment | Slides | Best shift | Residual |
 |---|---|---|---|
-| **chunk** | the new chunk along the current chunk (normalized actions) | estimated total lag `δ̂` (`Decision.delta`) | plan residual `r_plan` |
+| **chunk** | the new chunk along the current chunk (normalized actions) | estimated chunk lag `δ̂` (`Decision.delta`) | plan residual `r_plan` |
 | **tracking** | the last `w` commands along the measured joints | estimated tracking lag `λ̂` (`Decision.lag`) | tracking residual `r_track` |
 
 It then switches at the first condition that holds, which also gives the resume index.
@@ -211,7 +211,7 @@ It then switches at the first condition that holds, which also gives the resume 
 <summary><b>Why does a restart repeat commanded actions?</b></summary>
 <br>
 
-The policy is queried with the observed arm state, and a position actuator reaches a command only a few control steps after it was sent. The new chunk is therefore planned from where the arm *is*, while the command has already moved on. Its first actions repeat movement that was already commanded, so restarting it sets the progress back. A short horizon pays this at every switch, which is why it can be slower than a long one even at zero inference latency. Resuming at the estimated total lag `δ̂` keeps the progress, and the tracking check keeps the command from running ahead of an arm that cannot follow.
+The policy is queried with the observed arm state, and a position actuator reaches a command only a few control steps after it was sent. The new chunk is therefore planned from where the arm *is*, while the command has already moved on. Its first actions repeat movement that was already commanded, so restarting it sets the progress back. A short horizon pays this at every switch, which is why it can be slower than a long one even at zero inference latency. Resuming at the estimated chunk lag `δ̂` keeps the progress, and the tracking check keeps the command from running ahead of an arm that cannot follow.
 
 </details>
 

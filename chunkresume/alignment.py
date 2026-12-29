@@ -5,7 +5,7 @@ shift at which they agree best together with the distance left after the shift
 (the residual).
 
 * :func:`align_chunks` slides the new chunk along the current chunk. The best
-  shift ``delta`` is the estimated total lag, the number of steps by which the
+  shift ``delta`` is the estimated chunk lag, the number of steps by which the
   new chunk starts behind the current command, and ``r_plan`` tells whether
   the plan changed (Eq. 2).
 * :func:`align_tracking` slides the recent commands along the measured joint
@@ -26,7 +26,7 @@ _TIE = 1e-12
 @dataclass(frozen=True)
 class ChunkAlignment:
     delta: int | None
-    """Estimated total lag: steps by which the new chunk starts behind the current command (``None`` if no shift fits)."""
+    """Estimated chunk lag: steps by which the new chunk starts behind the current command (``None`` if no shift fits)."""
     r_plan: float
     """Mean normalized distance left after the shift (``nan`` if no shift fits)."""
 

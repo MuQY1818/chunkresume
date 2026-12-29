@@ -44,7 +44,7 @@ class Decision:
     resume_index: int | None
     """Index of the first executed action of the new chunk (``None`` if kept)."""
     delta: int | None = None
-    """Estimated total lag: steps by which the new chunk starts behind the current command."""
+    """Estimated chunk lag: steps by which the new chunk starts behind the current command."""
     r_plan: float = float("nan")
     lag: int | None = None
     """Estimated tracking lag: steps by which the arm trails its commands."""
@@ -142,7 +142,7 @@ class ChunkResume(ChunkExecutor):
     """Resume each new chunk where the current command is, and switch only when needed.
 
     At every query after the first, ChunkResume aligns the new chunk with the
-    current chunk (total lag ``delta``, residual ``r_plan``) and the recent
+    current chunk (chunk lag ``delta``, residual ``r_plan``) and the recent
     commands with the measured positions (tracking lag ``lag``, residual ``r_track``).
     The resume index is then
 
