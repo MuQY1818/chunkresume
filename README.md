@@ -19,6 +19,7 @@
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-2e8b57?style=flat-square" alt="Apache 2.0"></a>
 </p>
 
+<a href="https://muqy1818.github.io/chunkresume/"><b>Project page</b></a> &nbsp;•&nbsp;
 <a href="#quick-start"><b>Quick start</b></a> &nbsp;•&nbsp;
 <a href="#how-it-works"><b>How it works</b></a> &nbsp;•&nbsp;
 <a href="#results"><b>Results</b></a> &nbsp;•&nbsp;
@@ -315,7 +316,8 @@ tests/              unit tests and step-by-step comparisons with the paper's imp
 @misc{bu2026resume,
   title  = {Resume, Don't Restart: Replanning without Progress Regression in Action-Chunked Robot Policies},
   author = {Bu, Weijue and Zhang, Jingfeng and Wang, Jilong and Lyu, Qiheng and Ma, Xingjun},
-  year   = {2026}
+  year   = {2026},
+  url    = {https://muqy1818.github.io/chunkresume/}
 }
 ```
 
