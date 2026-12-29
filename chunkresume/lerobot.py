@@ -134,14 +134,14 @@ class ChunkResumePolicy:
             (getattr(config, "use_visual_memory", False) or getattr(config, "use_proprioceptive_memory", False),
              "pi0.5 memory (its queue advances in select_action)"),
             (getattr(config, "adapt_to_pi_aloha", False), "adapt_to_pi_aloha (state and actions use different coordinates)"),
+            (getattr(config, "use_relative_actions", False), "relative actions (absolute joint targets required)"),
         ]
         for bad, what in unsupported:
             if bad:
                 raise ValueError(f"ChunkResumePolicy does not support {what}")
         action = getattr(config, "action_feature", None)
         self._action_dim = int(action.shape[0]) if getattr(action, "shape", None) else None
-        self._current: Any = None  # normalized chunk being executed, as returned by the policy
-        self._pending: Any = None
+        self._current: Any = None  # private copy of the normalized chunk being executed
 
     @classmethod
     def from_pretrained(
@@ -160,8 +160,12 @@ class ChunkResumePolicy:
         ``kwargs`` go to :class:`ChunkResume` (``c``, ``epsilon``, ``max_shift``, ``window``).
         """
         root = _checkpoint_dir(pretrained)
-        if any(s.get("registry_name") == "relative_actions_processor" and s.get("config", {}).get("enabled")
-               for s in _steps(root, "policy_preprocessor.json")):
+        config = root / "config.json"
+        if (config.exists() and json.loads(config.read_text()).get("use_relative_actions")) or any(
+            s.get("registry_name") in ("relative_actions_processor", "delta_actions_processor")
+            and s.get("config", {}).get("enabled")
+            for s in _steps(root, "policy_preprocessor.json")
+        ):
             raise ValueError(f"{root} predicts relative actions; ChunkResume needs absolute joint targets")
         actions = action_normalizer(root)
         executor = ChunkResume(query_every, motion_unit, normalizer=actions, tracked=tracked, **kwargs)
@@ -173,7 +177,7 @@ class ChunkResumePolicy:
         if hasattr(self.policy, "reset"):
             self.policy.reset()
         self.executor.reset()
-        self._current = self._pending = None
+        self._current = None
 
     def summary(self) -> str:
         return self.executor.summary()
@@ -191,21 +195,22 @@ class ChunkResumePolicy:
             n = _size(self.state_normalizer) or self._action_dim  # states may be padded beyond the joints
             measured = self.state_normalizer.inverse(state[:n] if n else state)
 
+        pending = None
+
         def query() -> np.ndarray:
+            nonlocal pending
             with torch.inference_mode():
                 chunk = self.policy.predict_action_chunk(batch)
             if chunk.ndim != 3 or chunk.shape[0] != 1:
                 raise ValueError(f"expected a chunk of shape [1, length, dim], got {tuple(chunk.shape)}")
-            self._pending = chunk[0]
-            normalized = _numpy(chunk[0])
+            pending = chunk[0]
+            normalized = _numpy(pending)
             n = _size(self.action_normalizer)
             return self.action_normalizer.inverse(normalized[:, :n] if n else normalized)
 
-        n_before = self.executor.n_queries
         self.executor.step(query, measured=measured)
-        if self.executor.n_queries > n_before and self.executor.decisions[-1].switched:
-            self._current = self._pending
-        self._pending = None
+        if pending is not None and self.executor.decisions[-1].switched:
+            self._current = pending.detach().clone() if isinstance(pending, torch.Tensor) else pending.copy()
         row = self._current[self.executor.pointer - 1]
         return row.unsqueeze(0) if isinstance(row, torch.Tensor) else torch.as_tensor(row)[None]
 

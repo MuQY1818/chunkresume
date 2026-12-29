@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .envs import ALOHA_TASKS
 
-# Hugging Face repositories and the revisions used in the paper.
+# Hugging Face repositories and pinned revisions.
 DUOBENCH_ACT = {
     "carry_pot": "425dba71bb92e29f23a69aa50439fbf3f8dd7002",
     "transfer_gate": "634b3a1d221f56f312040f2ab5400f032681fa4d",
@@ -21,9 +21,10 @@ DUOBENCH_ACT = {
     "spring_door": "3c156b333cf3018f3ccfc56f23276eb1e0ee3126",
 }
 DUOBENCH_PI05 = ("RobotControlStack/duobench-pi05-sim", "c4f388df7735604bb4c77625216f180ecb86d410")
+# LeRobot's processor migration preserves the original ACT weights and normalization statistics.
 ALOHA_ACT = {
-    "aloha_transfer_cube": ("lerobot/act_aloha_sim_transfer_cube_human", "ba73b2766f1371cdc133ca4efb97eb090d744625"),
-    "aloha_insertion": ("lerobot/act_aloha_sim_insertion_human", "33259aa86eb45fdf85350280044a33d9d50e40c3"),
+    "aloha_transfer_cube": ("lerobot/act_aloha_sim_transfer_cube_human", "27aff44aa5fdde6442ecfbb38cfa41d6a8edbd4f"),
+    "aloha_insertion": ("lerobot/act_aloha_sim_insertion_human", "e133f1d5f02dac41ee9611fe089b46948aabb23f"),
 }
 # OpenPI checkpoint gs://openpi-assets/checkpoints/pi0_aloha_sim; set PI0_ALOHA_CHECKPOINT to a local copy.
 PI0_ALOHA = os.environ.get("PI0_ALOHA_CHECKPOINT", "~/.cache/openpi/openpi-assets/checkpoints/pi0_aloha_sim")

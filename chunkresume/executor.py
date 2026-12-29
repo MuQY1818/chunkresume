@@ -82,7 +82,7 @@ class ChunkExecutor:
             decision = self._decide(new)
             self.decisions.append(decision)
             if decision.switched:
-                self.chunk = new
+                self.chunk = new.copy()  # The policy may reuse its output buffer on the next query.
                 self.pointer = min(int(decision.resume_index), len(new) - 1)
                 self._next_query = min(self.pointer + self._interval(new), len(new))
             else:

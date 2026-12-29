@@ -1,5 +1,8 @@
 """Summarize result files: successes per task, totals, queries per episode, and the paired
 95% interval of each method against ChunkResume (Newcombe's method for paired proportions).
+Pair fixed:<s> with chunkresume:<s> in interval sweeps. The DuoBench main table
+uses the unqualified chunkresume run as the reference for all fixed horizons.
+Only shared (task, seed) pairs contribute to a difference, reported in episodes.
 
     python -m benchmarks.summarize results/
 """
@@ -11,6 +14,14 @@ import json
 from collections import defaultdict
 from math import sqrt
 from pathlib import Path
+
+if __package__:
+    from . import paper
+else:  # Also support python benchmarks/summarize.py results/
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from benchmarks import paper
 
 
 def wilson(x: int, n: int, z: float = 1.959964) -> tuple[float, float]:
@@ -42,44 +53,67 @@ def paired_interval(a: int, b: int, c: int, d: int) -> tuple[float, float, float
 
 
 def load(root: Path) -> dict:
-    runs = defaultdict(dict)  # (policy, method) -> {(task, seed): row}
+    runs = defaultdict(lambda: defaultdict(dict))  # (policy, benchmark) -> method -> (task, seed) -> row
     for path in sorted(root.rglob("*.jsonl")):
         for line in path.read_text().splitlines():
             row = json.loads(line)
-            runs[(row["policy"], row["method"])][(row["task"], row["seed"])] = row
+            group = row["policy"], paper.benchmark(row["task"])
+            runs[group][row["method"]][(row["task"], row["seed"])] = row
     return runs
+
+
+def reference(method: str, methods: dict, policy: str, benchmark: str) -> str | None:
+    """Choose a full ChunkResume run, never an ablation or an unrelated interval."""
+    default = paper.QUERY_EVERY[policy]
+    name, _, arg = method.partition(":")
+    interval = default
+    if name == "chunkresume":
+        horizon, _, options = arg.partition(":")
+        if not options:  # A full run is itself a reference.
+            return None
+        interval = int(horizon) if horizon else default
+    elif name == "fixed":
+        if benchmark == "duobench" and "chunkresume" in methods:
+            return "chunkresume"
+        interval = int(arg)
+
+    explicit = f"chunkresume:{interval}"
+    if explicit in methods:
+        return explicit
+    if interval == default and "chunkresume" in methods:
+        return "chunkresume"
+    return None
 
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("root", type=Path)
     args = parser.parse_args(argv)
-    runs = load(args.root)
-    for policy in sorted({p for p, _ in runs}):
-        methods = sorted(m for p, m in runs if p == policy)
-        tasks = sorted({t for m in methods for t, _ in runs[(policy, m)]})
-        ours = runs.get((policy, next((m for m in methods if m.startswith("chunkresume")), "")), {})
-        print(f"\n{policy}")
+    for (policy, benchmark), methods in sorted(load(args.root).items()):
+        tasks = sorted({t for rows in methods.values() for t, _ in rows})
+        width = max(18, max(map(len, methods)))
+        print(f"\n{policy} ({benchmark})")
         print(
-            f"{'method':18s}"
+            f"{'method':{width}s}"
             + "".join(f"{t[:12]:>13s}" for t in tasks)
-            + f"{'total':>9s}{'Q/ep':>7s}   ChunkResume - method"
+            + f"{'total':>9s}{'Q/ep':>7s}   {'reference':18s}   reference - method (95% CI)"
         )
-        for m in methods:
-            rows = runs[(policy, m)]
+        for m, rows in sorted(methods.items()):
             per_task = [sum(r["success"] for (t, _), r in rows.items() if t == task) for task in tasks]
             n = len(rows)
             queries = sum(r["queries"] for r in rows.values()) / max(n, 1)
-            line = f"{m:18s}" + "".join(f"{x:13d}" for x in per_task) + f"{sum(per_task):6d}/{n:<3d}{queries:6.0f}"
-            shared = sorted(set(rows) & set(ours))
-            if ours and rows is not ours and shared:
+            line = f"{m:{width}s}" + "".join(f"{x:13d}" for x in per_task) + f"{sum(per_task):6d}/{n:<3d}{queries:6.0f}"
+            ref = reference(m, methods, policy, benchmark)
+            ours = methods.get(ref, {})
+            shared = sorted(rows.keys() & ours.keys())
+            if shared:
                 cells = [(ours[k]["success"], rows[k]["success"]) for k in shared]
                 a = sum(x and y for x, y in cells)
                 b = sum(x and not y for x, y in cells)
                 c = sum(y and not x for x, y in cells)
                 diff, lo, hi = paired_interval(a, b, c, len(cells) - a - b - c)
                 k = len(cells)
-                line += f"   {diff * k:+.0f} ({lo * k:+.0f}, {hi * k:+.0f}) on {k}"
+                line += f"   {ref:18s}   {diff * k:+.0f} ({lo * k:+.0f}, {hi * k:+.0f}) on {k}"
             print(line)
 
 

@@ -1,5 +1,8 @@
 """ChunkResumePolicy, normalizer inverses, measured layouts, the online motion unit and summary()."""
 
+import json
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -85,6 +88,21 @@ def test_policy_wrapper_matches_executor():
     assert any((d.resume_index or 0) > 0 for d in runner.executor.decisions[1:])
 
 
+@pytest.mark.parametrize("as_numpy", [False, True])
+def test_wrapper_keeps_normalized_chunk_when_policy_reuses_buffer(as_numpy):
+    buffer = torch.arange(50, dtype=torch.float16).reshape(1, 50, 1)
+    policy = SimpleNamespace(predict_action_chunk=lambda batch: buffer.numpy() if as_numpy else buffer)
+    runner = ChunkResumePolicy(policy, cr.ChunkResume(10, 1.0, epsilon=None),
+                               action_normalizer=cr.Identity(), state_normalizer=None)
+    for _ in range(10):
+        runner.select_action({})
+    buffer.add_(6)
+    action = runner.select_action({})
+    assert runner.executor.decisions[-1].reason == "keep"
+    assert action.dtype == buffer.dtype and action.device == buffer.device
+    assert action.item() == runner.executor.chunk[10, 0] == 10
+
+
 def test_measured_may_hold_only_tracked_dimensions():
     chunks = [np.tile(np.arange(30.0)[:, None], (1, 4)) + k for k in range(5)]
     runs = []
@@ -119,9 +137,7 @@ def test_fixed_index_ablation():
     assert all(d.resume_index == 4 for d in executor.decisions[1:])
 
 
-def _checkpoint(tmp_path, norm_map, stats, relative=False, stats_in="pre"):
-    import json
-
+def _checkpoint(tmp_path, norm_map, stats, stats_in="pre", extra_steps=()):
     from safetensors.numpy import save_file
 
     (tmp_path / "config.json").write_text(json.dumps({"normalization_mapping": {"ACTION": "MEAN_STD"}}))
@@ -129,7 +145,7 @@ def _checkpoint(tmp_path, norm_map, stats, relative=False, stats_in="pre"):
     norm = {"registry_name": "normalizer_processor", "config": {"norm_map": norm_map}}
     unnorm = {"registry_name": "unnormalizer_processor", "config": {"norm_map": norm_map}}
     (norm if stats_in == "pre" else unnorm)["state_file"] = "stats.safetensors"
-    pre = [{"registry_name": "relative_actions_processor", "config": {"enabled": relative}}, norm]
+    pre = [*extra_steps, norm]
     (tmp_path / "policy_preprocessor.json").write_text(json.dumps({"steps": pre}))
     (tmp_path / "policy_postprocessor.json").write_text(json.dumps({"steps": [unnorm]}))
     return tmp_path
@@ -145,14 +161,30 @@ def test_checkpoint_range_modes_and_postprocessor_stats(tmp_path, mode, lo, hi):
     np.testing.assert_allclose(action_normalizer(root)(np.array([0.0, 4.0])), [0.0, 1.0])
 
 
-def test_unsupported_configurations_are_rejected(tmp_path):
+@pytest.mark.parametrize("name", ["relative_actions_processor", "delta_actions_processor"])
+@pytest.mark.parametrize("enabled", [True, False])
+def test_relative_action_processors(tmp_path, name, enabled):
     pytest.importorskip("safetensors")
-    from types import SimpleNamespace
 
-    stats = {"action.mean": [0.0], "action.std": [1.0]}
+    step = {"registry_name": name, "config": {"enabled": enabled}}
+    root = _checkpoint(tmp_path, {"ACTION": "IDENTITY", "STATE": "IDENTITY"}, {}, extra_steps=[step])
+    if enabled:
+        with pytest.raises(ValueError, match="relative actions"):
+            ChunkResumePolicy.from_pretrained(None, root, query_every=10)
+    else:
+        ChunkResumePolicy.from_pretrained(None, root, query_every=10)
+
+
+def test_relative_actions_in_checkpoint_config(tmp_path):
+    (tmp_path / "config.json").write_text(json.dumps({"use_relative_actions": True}))
     with pytest.raises(ValueError, match="relative actions"):
-        ChunkResumePolicy.from_pretrained(None, _checkpoint(tmp_path, {"ACTION": "MEAN_STD"}, stats, relative=True),
-                                          query_every=10)
+        ChunkResumePolicy.from_pretrained(None, tmp_path, query_every=10)
+
+
+def test_unsupported_configurations_are_rejected():
+    policy = SimpleNamespace(config=SimpleNamespace(use_relative_actions=True))
+    with pytest.raises(ValueError, match="relative actions"):
+        ChunkResumePolicy(policy, cr.ChunkResume(10), action_normalizer=cr.Identity(), state_normalizer=None)
     for config in ({"n_obs_steps": 2}, {"use_visual_memory": True}, {"adapt_to_pi_aloha": True}):
         with pytest.raises(ValueError, match="does not support"):
             ChunkResumePolicy(SimpleNamespace(config=SimpleNamespace(**config)), cr.ChunkResume(10),

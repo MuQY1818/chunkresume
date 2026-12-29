@@ -63,6 +63,18 @@ def test_keeps_chunk_when_plan_repeats():
     assert executor.n_switches < executor.n_queries
 
 
+def test_keep_survives_policy_reusing_its_output_buffer():
+    executor = cr.ChunkResume(10, motion_unit=1.0, epsilon=None)
+    buffer = np.arange(50, dtype=np.float32)[:, None]
+    for _ in range(10):
+        executor.step(lambda: buffer)
+    buffer += 6
+    action = executor.step(lambda: buffer)
+    assert executor.decisions[-1].reason == "keep"
+    assert executor.decisions[-1].delta == 4
+    assert action.item() == 10
+
+
 def test_tracking_test_caps_the_skip():
     executor = cr.ChunkResume(10, motion_unit=1.0, c=1e9, epsilon=0.0)
     LaggingArm(lag=3).run(executor, steps=120)
