@@ -20,7 +20,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css?family=Google+Sans" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
   <style>
     :root { --ink: #1f2937; --muted: #5a6472; --navy: #1f3b73; --blue: #1d4ed8; --restart: #2b7bba; --cr: #d0652c; --long: #5d6d7e; --line: #e5e9ef; }
     body { margin: 0; font-family: "Noto Sans", Arial, sans-serif; color: var(--ink); background: #fafbfc; line-height: 1.6; }
@@ -42,21 +41,21 @@
     .author-names { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.12rem; color: var(--blue); margin-bottom: 8px; }
     .author { display: inline-block; white-space: nowrap; margin: 0 6px; }
     .author-affiliations { font-size: .95rem; color: #4b5563; }
-    .author-affiliations span { display: inline-block; margin: 0 8px; }
+    .author-affiliations span { display: inline-block; margin: 0 8px; text-wrap: balance; }
     .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
-    .topbar .wide { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+    .topbar .wide { display: flex; align-items: center; justify-content: center; min-height: 52px; }
     .labs { display: flex; align-items: center; gap: 28px; }
     .labs img { display: block; width: auto; }
     .labs .teai { height: 30px; } .labs .rise { height: 32px; margin-top: -5px; } .labs .mt { height: 32px; }
-    .labs-primary img { width: min(100%, 900px); height: auto; }
+    .labs-primary { width: min(100%, 900px); }
+    .labs-primary img { width: 100%; }
     .footer .labs { justify-content: center; flex-wrap: wrap; gap: 18px 36px; margin-bottom: 18px; }
     .author-notes { font-size: .88rem; color: #6b7280; margin-top: 10px; }
-    .links { margin-top: 18px; }
-    .links .btn { display: inline-flex; align-items: center; margin: 6px 4px; padding: 7px 16px; border-radius: 999px; background: #363636; color: #fff; text-decoration: none; font-size: .94rem; font-weight: 500; transition: background-color .2s ease; }
+    .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 12px; margin: 24px auto 0; }
+    .links .btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 7px 16px; border-radius: 999px; background: #363636; color: #fff; text-decoration: none; font-size: .94rem; font-weight: 500; transition: background-color .2s ease; }
     .links .btn:hover { background: #4a4a4a; }
+    .links .btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
     .links .btn i { margin-right: 8px; font-size: 1.2em; }
-    .links .btn.soon { background: #9ca3af; cursor: default; }
-    .links .btn small { margin-left: 6px; font-size: .78em; opacity: .9; }
 
     .section { padding: 42px 0; }
     .section.alt { background: #fff; border-top: 1px solid #eef0f3; border-bottom: 1px solid #eef0f3; }
@@ -83,7 +82,7 @@
     .toc a { flex: none; padding: 11px 12px 9px; border-bottom: 2px solid transparent; color: #4b5563; font-size: .9rem; font-weight: 500; text-decoration: none; }
     .toc a:hover { color: var(--blue); }
     .toc a.on { color: var(--blue); border-bottom-color: var(--blue); }
-    section[id] { scroll-margin-top: 42px; }
+    section[id], #demo { scroll-margin-top: 60px; }
     .zoom { display: block; cursor: zoom-in; }
 
     .hl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
@@ -194,15 +193,16 @@
       .fig-grid, .race, .explainer, .stats { grid-template-columns: 1fr; }
       .hl { grid-template-columns: 1fr 1fr; }
       .toc .wide { justify-content: flex-start; }
-      .topbar .wide { height: 52px; }
       .labs { gap: 14px; }
-      .topbar .teai { height: 19px; } .topbar .rise { height: 22px; margin-top: -3px; } .topbar .mt { height: 21px; }
       p { text-align: left; }
       .bibtex-header { flex-direction: column; align-items: flex-start; }
       .sum-chart .row { grid-template-columns: 120px 1fr 44px; }
       .bar-row { grid-template-columns: 112px 1fr 88px; }
       .results-table.rules { min-width: 0; font-size: .84em; }
       .results-table.rules th, .results-table.rules td { padding: 5px 4px; }
+    }
+    @media (max-width: 500px) {
+      .links { display: grid; grid-template-columns: 1fr 1fr; max-width: 260px; }
     }
     @media (max-width: 480px) { .hl { grid-template-columns: 1fr; } }
     @media (prefers-reduced-motion: reduce) {
@@ -240,14 +240,12 @@
         </div>
         <div class="author-notes"><sup>†</sup>Corresponding to Jingfeng Zhang &lt;<a href="mailto:zjf@fudan.edu.cn">zjf@fudan.edu.cn</a>&gt;</div>
       </div>
-      <div class="links">
-        <a class="btn soon" aria-disabled="true"><i class="fa-solid fa-file-pdf"></i> Paper <small>(soon)</small></a>
-        <a class="btn soon" aria-disabled="true"><i class="ai ai-arxiv"></i> arXiv <small>(soon)</small></a>
-        <a href="#videos" class="btn"><i class="fa-solid fa-circle-play"></i> Videos</a>
-        <a href="#explainer" class="btn"><i class="fa-solid fa-sliders"></i> Try It</a>
-        <a class="btn soon" aria-disabled="true"><i class="fa-brands fa-github"></i> Code <small>(soon)</small></a>
-        <a href="#bibtex" class="btn"><i class="fa-solid fa-book"></i> BibTeX</a>
-      </div>
+      <nav class="links" aria-label="Project resources">
+        <a href="https://github.com/MuQY1818/chunkresume" class="btn"><i class="fa-brands fa-github" aria-hidden="true"></i> Code</a>
+        <a href="#videos" class="btn"><i class="fa-solid fa-circle-play" aria-hidden="true"></i> Videos</a>
+        <a href="#demo" class="btn"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Try It</a>
+        <a href="#bibtex" class="btn"><i class="fa-solid fa-book" aria-hidden="true"></i> BibTeX</a>
+      </nav>
     </div>
   </section>
 
@@ -268,7 +266,7 @@
   <section class="section alt" id="abstract">
     <div class="container">
       <h2>Abstract</h2>
-      <p class="text">Action chunking has become a prevalent paradigm for deploying learned visuomotor policies, in which robots execute a sequence of predicted actions before replanning from new observations. This work identifies an overlooked phenomenon, termed <b>progress regression</b>, where robots repeatedly execute previously commanded actions at every switch to a new chunk. Due to the physical dynamics of robotic actuators, the observed robot state lags behind the commanded state, and replanning from this lagging observation can therefore generate actions corresponding to a previous and obsolete state. Notably, progress regression persists even for an ideal policy with zero inference latency, and is exacerbated by the inference latency of practical policies. Consequently, short-horizon replanning, intended to improve responsiveness, can paradoxically compromise execution efficiency and task success rates, and the existing methods that reduce inference latency or adapt execution horizons leave progress regression largely unaddressed. To overcome this, we propose <b>ChunkResume</b>, a training-free execution strategy that preserves task progress at chunk transitions. Rather than <i>restarting</i> each newly predicted action chunk, ChunkResume estimates the temporal alignment between the current chunk and the next one and <i>resumes</i> the new chunk at the action that matches the current command, thereby avoiding execution of previously commanded actions. Across seven simulated bimanual tasks from two benchmarks, ChunkResume improves short-horizon replanning with ACT, π<sub>0</sub> and π<sub>0.5</sub>, and on five of them it queries the policy as often as short horizons, runs nearly as fast as long horizons and achieves the highest total success among applicable fixed-horizon and adaptive execution baselines. Real-world experiments with π<sub>0.5</sub> under real-time chunking show that ChunkResume substantially mitigates progress regression and reduces task completion time.</p>
+      <p class="text">Action chunking has become a prevalent paradigm for deploying learned visuomotor policies, in which robots execute a sequence of predicted actions before replanning from new observations. We identify a phenomenon called <b>progress regression</b>, where robots repeatedly execute previously commanded actions at every switch to a new chunk. Due to the physical dynamics of robotic actuators, the observed robot state lags behind the commanded state, and replanning from this lagging observation can therefore generate actions corresponding to a previous and obsolete state. Progress regression persists even for an ideal policy with zero inference latency, and is exacerbated by the inference latency of practical policies. Consequently, short-horizon replanning, intended to improve responsiveness, can paradoxically compromise execution efficiency and task success rates, and the existing methods that reduce inference latency or adapt execution horizons leave progress regression largely unaddressed. To overcome this, we propose <b>ChunkResume</b>, a training-free execution strategy that preserves task progress at chunk transitions. Rather than <i>restarting</i> each newly predicted action chunk, ChunkResume estimates the temporal alignment between the current chunk and the next one and <i>resumes</i> the new chunk at the action that matches the current command, thereby avoiding execution of previously commanded actions. Across seven simulated bimanual tasks from two benchmarks, ChunkResume improves short-horizon replanning with ACT, π<sub>0</sub> and π<sub>0.5</sub>, and on five of them it queries the policy as often as short horizons, runs nearly as fast as long horizons and achieves the highest total success among applicable fixed-horizon and adaptive execution baselines. Real-world experiments with π<sub>0.5</sub> under real-time chunking show that ChunkResume substantially mitigates progress regression and reduces task completion time.</p>
       <h3>Highlights</h3>
       <div class="hl">
         <div class="hl-card reveal"><div class="n">88%</div><b>of switches start behind</b><p>With ACT replanning every 10 steps, the new chunk usually starts behind the current chunk, by a median of four steps, even at zero inference latency.</p></div>
@@ -288,7 +286,7 @@
         <p class="cap">Tracking lag of a position actuator. Left: the actuator pulls the joint toward the commanded position (dashed), and the joint stays behind it at the observed position (solid). Right: when the command moves steadily, the observed state repeats the commanded state ℓ control steps later.</p>
       </div>
       <p class="text">A toy version of the mechanism. The arm follows its command with a constant lag of ℓ steps, and the task needs 120 steps of motion. At every query, a restart sends the new chunk from where the arm is, so the command jumps back by ℓ. ChunkResume resumes at the action that matches the current command. Move the sliders to see when replanning becomes expensive.</p>
-      <div class="panel reveal" style="padding:18px 20px">
+      <div id="demo" class="panel reveal" style="padding:18px 20px">
         <div class="explainer">
           <div class="knobs">
             <label for="k-s">Replanning interval <i>s</i> <span class="val" id="k-s-v">10</span></label>
@@ -558,11 +556,11 @@
         <h2>BibTeX</h2>
         <button type="button" class="ctl" id="copy"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
       </div>
-      <pre><code id="bibtex-code">@article{bu2026resume,
-  title   = {Resume, Don't Restart: Replanning without Progress Regression in Action-Chunked Robot Policies},
-  author  = {Bu, Weijue and Zhang, Jingfeng and Wang, Jilong and Lyu, Qiheng and Ma, Xingjun},
-  journal = {arXiv preprint},
-  year    = {2026}
+      <pre><code id="bibtex-code">@misc{bu2026resume,
+  title  = {Resume, Don't Restart: Replanning without Progress Regression in Action-Chunked Robot Policies},
+  author = {Bu, Weijue and Zhang, Jingfeng and Wang, Jilong and Lyu, Qiheng and Ma, Xingjun},
+  year   = {2026},
+  url    = {https://muqy1818.github.io/chunkresume/}
 }</code></pre>
     </div>
   </section>
