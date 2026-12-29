@@ -4,12 +4,13 @@ Both are time-delay estimation: slide one sequence along another and keep the
 shift at which they agree best together with the distance left after the shift
 (the residual).
 
-* :func:`align_chunks` slides the new chunk along the current chunk. The shift
-  ``delta`` is the number of steps by which the new chunk starts behind the
-  current command, and ``r_plan`` tells whether the plan changed (Eq. 2).
+* :func:`align_chunks` slides the new chunk along the current chunk. The best
+  shift ``delta`` is the estimated total lag, the number of steps by which the
+  new chunk starts behind the current command, and ``r_plan`` tells whether
+  the plan changed (Eq. 2).
 * :func:`align_tracking` slides the recent commands along the measured joint
-  positions. The shift is the tracking lag, and ``r_track`` tells whether the
-  arm followed its commands (Eq. 3).
+  positions. The best shift ``lag`` is the estimated tracking lag, and
+  ``r_track`` tells whether the arm followed its commands (Eq. 3).
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ _TIE = 1e-12
 @dataclass(frozen=True)
 class ChunkAlignment:
     delta: int | None
-    """Steps by which the new chunk starts behind the current command (``None`` if no shift fits)."""
+    """Estimated total lag: steps by which the new chunk starts behind the current command (``None`` if no shift fits)."""
     r_plan: float
     """Mean normalized distance left after the shift (``nan`` if no shift fits)."""
 
@@ -33,7 +34,7 @@ class ChunkAlignment:
 @dataclass(frozen=True)
 class TrackingAlignment:
     lag: int
-    """Steps by which the measured position trails the command (0 until the window is filled)."""
+    """Estimated tracking lag: steps by which the measured position trails the command (0 until the window is filled)."""
     r_track: float
     """Mean distance between the lagged commands and the measured positions (``nan`` until filled)."""
 
