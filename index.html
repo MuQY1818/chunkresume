@@ -316,7 +316,7 @@
         <img fetchpriority="high" src="static/img/teaser.webp?v=1222" width="2400" height="1484" alt="Teaser: ACT on transfer_gate with a short and a long execution horizon from the same start, a schematic of progress regression, and pooled success">
         <dl class="cap">
           <dt>(a)</dt>
-          <dd>ACT on <i>transfer_gate</i>, started twice from the same initial state. The short execution horizon <i>s</i>&nbsp;=&nbsp;10 executes 10 actions of each chunk before the next query, and the long execution horizon <i>s</i>&nbsp;=&nbsp;100 executes 100. The short horizon completes the task only at control step 626, after the step limit of 523, whereas the long horizon completes it at control step 455.</dd>
+          <dd>We ran ACT twice on <i>transfer_gate</i> from the same initial state. When ACT replanned every 10 actions (<i>s</i>&nbsp;=&nbsp;10), the robot finished at control step 626, past the 523-step limit. When ACT replanned every 100 actions (<i>s</i>&nbsp;=&nbsp;100), the robot finished at step 455.</dd>
           <dt>(b)</dt>
           <dd>Each row is one chunk, and each square is one action. At each switch, the observed state lags a few control steps behind the commanded state. Since the policy replans from this observed state, a new chunk that restarts at its first action repeats previously commanded actions at every switch, which we call <b>progress regression</b>. ChunkResume skips the repeated actions and resumes the new chunk at the action that matches the current command.</dd>
           <dt>(c)</dt>
@@ -388,7 +388,8 @@
         <img loading="lazy" src="static/img/method.webp?v=1229b" width="2400" height="1355" alt="ChunkResume method overview">
         <p class="cap">ChunkResume at one query of ACT on <i>transfer_gate</i>. Align chunks: the new chunk matches the current chunk best at a shift of 5, so the estimated chunk lag is <span style="white-space:nowrap"><span class="hat">δ</span>&nbsp;=&nbsp;5</span>, and the distance that remains gives <i>r</i><sub>plan</sub>&nbsp;=&nbsp;8.43. Align states: the observed states match the commands from 4 control steps earlier, so the estimated tracking lag is <span style="white-space:nowrap"><span class="hat">λ</span>&nbsp;=&nbsp;4</span>, and the error that remains gives <i>r</i><sub>track</sub>&nbsp;=&nbsp;0.030&nbsp;rad. Switch: the current chunk has 60 actions left and the arm follows its commands, but <i>r</i><sub>plan</sub> exceeds <i>c</i>&nbsp;=&nbsp;6, so this plan change triggers a switch. Resume: the robot executes action 5 of the new chunk after action 39 of the current chunk. The plot at the bottom right compares resuming with restarting the same chunk.</p>
       </div>
-      <p class="text">For each new chunk, ChunkResume first computes four quantities from two alignments. <b>Chunk alignment</b> compares the new chunk with the current chunk. The best shift is the <b>estimated chunk lag</b> <span class="hat">δ</span>, which tells how many actions the new chunk repeats, and the plan residual <i>r</i><sub>plan</sub> is the distance that remains after this shift, measured in typical actions of the policy. <b>Tracking alignment</b> compares the commanded states with the observed states. The best shift is the <b>estimated tracking lag</b> <span class="hat">λ</span>, which tells by how many control steps the arm trails its commands, and the tracking residual <i>r</i><sub>track</sub> is the error that this delay does not explain.</p>
+      <p class="text"><b>Chunk alignment</b> finds the time shift that best aligns the new chunk with the current one. This shift, the <b>estimated chunk lag</b> <span class="hat">δ</span>, indicates how many actions the new chunk repeats. The plan residual <i>r</i><sub>plan</sub> is the mean distance between aligned actions divided by the median distance between consecutive actions in the policy’s normalized action space.</p>
+      <p class="text"><b>Tracking alignment</b> compares observed joint positions with earlier commands. The shift that gives the closest match is the <b>estimated tracking lag</b> <span class="hat">λ</span>, measured in control steps. The tracking residual <i>r</i><sub>track</sub> is the mean position error in radians after accounting for this lag.</p>
       <p class="text">ChunkResume then checks three conditions in order and switches at the first one that holds. Otherwise, it keeps the current chunk until the next query.</p>
       <div class="table-card">
         <table class="results-table small rules">
@@ -400,7 +401,7 @@
           </tbody>
         </table>
       </div>
-      <p class="text">All tasks and policies use the same settings, and one query takes 0.15&nbsp;ms on a laptop CPU.</p>
+      <p class="text">We use the same ChunkResume hyperparameters across all tasks and policies. On a single laptop CPU core, ChunkResume adds 0.15&nbsp;ms of computation per policy query.</p>
       <h3>How it differs from prior work</h3>
       <div class="fig-card">
         <img loading="lazy" src="static/img/routes.webp?v=1222" width="2400" height="1014" alt="Branches of methods for executing action chunks">
@@ -583,7 +584,7 @@
             <tr class="full"><td>ChunkResume + RTC (ours)</td><td>70</td><td>+9 <span class="ci">(−6, 24)</span></td><td>−13</td></tr>
           </tbody>
         </table>
-        <p class="table-note">Δ compares each row with the reference on the same 250 episodes: ChunkResume minus the row on ACT, and the row minus RTC on π<sub>0.5</sub>. Δ steps is the median step difference in the same order on episodes where both succeed (negative is faster). The long horizon on ACT is <i>s</i>&nbsp;=&nbsp;100&nbsp;−&nbsp;<i>d</i>, so that the current chunk covers the delay.</p>
+        <p class="table-note">Δ successes is the difference in success counts across the same 250 episodes. Δ steps is the median difference in control steps to completion over episodes where both methods succeed. For ACT (ChunkResume minus the listed method), negative Δ steps means ChunkResume is faster. For π<sub>0.5</sub> (the listed method minus RTC), it means the listed method is faster. The long horizon for ACT is <i>s</i>&nbsp;=&nbsp;100&nbsp;−&nbsp;<i>d</i> so that the current chunk covers the delay.</p>
       </div>
 
       <h3>Ablation and reaction to a moved target</h3>
