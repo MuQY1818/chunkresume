@@ -1,7 +1,7 @@
 # Benchmarks
 
 This directory covers five bimanual DuoBench tasks (ACT and π0.5), two ALOHA
-tasks (ACT and π0) and offline alignment for the real-robot experiments. The method
+tasks (ACT and π0), offline RTC alignment, and an optional macbot runner for real-robot experiments. The method
 itself is the `chunkresume` package; everything here is evaluation code. The
 directory is not installed with the package, so run every command below from the
 root of the source tree.
@@ -19,7 +19,7 @@ root of the source tree.
 | `summarize.py` | success counts, queries per episode and paired intervals |
 | [`asynchronous/`](asynchronous) | DuoBench with fixed inference latency, including RTC |
 | [`restored/`](restored) | ACT replay, time model, switch lag, actuator gains and mat perturbations |
-| [`real_robot/`](real_robot) | offline history-based RTC alignment |
+| [`real_robot/`](real_robot) | offline history-based RTC alignment and optional macbot runner |
 
 ## Setup
 
@@ -185,6 +185,7 @@ The [asynchronous runner](asynchronous) and [restored-state runner](restored)
 use the DuoBench setup above. Run `python -m benchmarks.asynchronous --help`
 or `python -m benchmarks.restored --help` for their command-line options.
 The latter regenerates evaluation points from seeds you supply. Its `score`
-command needs only NumPy. [Real-robot alignment](real_robot) runs offline
-without a robot driver. The linked guides include synthetic checks; these
-checks do not verify the paper's end-to-end results.
+command needs only NumPy. [Real-robot alignment](real_robot) runs offline without a robot driver, and
+also includes an optional runner for `macbot[mlx]==0.3.6` (fake I/O by default,
+requiring a local π0.5 checkpoint and config). The linked guides include
+synthetic checks; these checks do not verify the paper's end-to-end results.

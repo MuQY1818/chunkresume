@@ -300,7 +300,7 @@ The tests compare ChunkResume and the [six baseline ports](benchmarks/baselines)
 
 - [Asynchronous DuoBench](benchmarks/asynchronous): ACT and π0.5 with delays of three or six control steps, including RTC and ChunkResume + RTC on π0.5.
 - [Restored states](benchmarks/restored): replay from matched ACT states, measure switch lag and completion time, change actuator gains and move the placement mat.
-- [Real-robot alignment](benchmarks/real_robot): estimate the RTC shift offline from recent action chunks.
+- [Real-robot alignment and runner](benchmarks/real_robot): estimate the RTC shift offline from recent action chunks, or run RTC and ChunkResume + RTC through an optional `macbot[mlx]==0.3.6` adapter.
 
 The additional tests use synthetic inputs. The original state cohorts, trial records and robot control stack are not included.
 
@@ -316,7 +316,7 @@ chunkresume/        the method (numpy only)
 benchmarks/         DuoBench and ALOHA evaluation of the paper, with the six baselines
   asynchronous/     fixed inference latency and RTC
   restored/         ACT replay, interventions and paired analysis
-  real_robot/       offline RTC alignment
+  real_robot/       offline RTC alignment and optional macbot runner
 examples/           a dependency-free demonstration of progress regression
 tests/              unit tests and step-by-step comparisons with the paper's implementation
 ```
