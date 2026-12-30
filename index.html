@@ -32,64 +32,78 @@
     @font-face { font-family: "Noto Sans"; src: url(static/fonts/noto-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 400 700; font-display: optional; }
     @font-face { font-family: "Comic Neue"; src: url(static/fonts/comic-neue-latin-400-normal.woff2) format("woff2"); font-display: optional; }
     @font-face { font-family: "Comic Neue"; src: url(static/fonts/comic-neue-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: optional; }
-    :root { --ink: #1f2937; --muted: #5a6472; --navy: #1f3b73; --blue: #1d4ed8; --restart: #2b7bba; --cr: #d0652c; --long: #5d6d7e; --line: #e5e9ef; }
-    body { margin: 0; font-family: "Noto Sans", Arial, sans-serif; color: var(--ink); background: #fafbfc; line-height: 1.6; }
-    .container { width: min(980px, calc(100% - 32px)); margin: 0 auto; }
-    .wide { width: min(1080px, calc(100% - 32px)); margin: 0 auto; }
+    :root {
+      --ink: #192332; --muted: #566273; --navy: #233c61; --blue: #205db0;
+      --restart: #246da5; --cr: #b44f1d; --line: #e1e6ec; --paper: #f6f8fa;
+      --display: "Google Sans", "Noto Sans", Arial, sans-serif;
+      --measure: 800px;
+      --gutter: clamp(16px, 4vw, 40px);
+    }
+    body { margin: 0; font-family: "Noto Sans", Arial, sans-serif; color: var(--ink); background: #fff; line-height: 1.6; }
+    .container, .wide { width: min(980px, 100% - 2 * var(--gutter)); margin-inline: auto; }
     .center { text-align: center; }
-    a { color: var(--blue); }
+    a { color: var(--blue); text-underline-offset: .2em; }
     .hand { font-family: "Comic Neue", "Comic Sans MS", cursive; }
 
     /* ---------- hero ---------- */
-    .hero { padding: clamp(24px, 3vw, 36px) 0 28px; border-bottom: 1px solid var(--line); background: linear-gradient(180deg, #eef3f9, #fafbfc); }
-    .hero-brands { display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
-    .banner { width: min(440px, 80%); height: auto; margin: 0; image-rendering: pixelated; }
-    .title { margin: 0 auto; text-wrap: balance; font-family: "Google Sans", "Noto Sans", Arial, sans-serif; font-size: clamp(1.45rem, 2.8vw, 2.1rem); line-height: 1.22; font-weight: 650; letter-spacing: -0.02em; }
-    .title-highlight { color: var(--blue); }
+    .hero { padding: clamp(26px, 3vw, 40px) 0; }
+    .banner { width: min(345px, 70%); margin: 0 auto 22px; image-rendering: pixelated; }
+    .title { margin: 0; text-wrap: balance; font: 620 clamp(1.55rem, 3.35vw, 2.45rem)/1.16 var(--display); letter-spacing: -.033em; }
     .title span, .author-notes span { white-space: nowrap; }
-    .authors-container { margin-top: 18px; }
-    .author-names { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.12rem; color: var(--blue); margin-bottom: 8px; }
-    .author { display: inline-block; white-space: nowrap; margin: 0 6px; }
-    .author-affiliations { font-size: .95rem; color: #4b5563; }
+    .authors-container { margin-top: 22px; }
+    .authors-container sup { font-size: .68em; line-height: 0; margin-inline: 2px; }
+    .author-names { font: 500 1.16rem/1.65 var(--display); margin-bottom: 8px; text-wrap: balance; }
+    .author-names sup { color: var(--blue); }
+    .author { display: inline-block; white-space: nowrap; margin: 0 8px; }
+    .author-affiliations { font-size: .93rem; color: var(--muted); line-height: 1.65; }
     .author-affiliations span { display: inline-block; margin: 0 8px; text-wrap: balance; }
-    .topbar { background: #fff; border-bottom: 1px solid #e5e7eb; }
-    .topbar .wide { display: flex; align-items: center; justify-content: center; min-height: 52px; }
+    .topbar .wide { display: flex; align-items: center; justify-content: center; padding-top: 14px; }
     .labs { display: flex; align-items: center; gap: 28px; }
     .labs img { display: block; width: auto; }
     .labs .teai { height: 30px; } .labs .rise { height: 32px; margin-top: -5px; } .labs .mt { height: 32px; }
-    .labs-primary { width: min(100%, 900px); }
+    .labs-primary { width: min(100%, 740px); }
     .labs-primary img { width: 100%; }
     .footer .labs { justify-content: center; flex-wrap: wrap; gap: 18px 36px; margin-bottom: 18px; }
-    .author-notes { font-size: .88rem; color: var(--muted); margin-top: 8px; }
-    .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 12px; margin: 20px auto 0; }
-    .links .btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 7px 16px; border-radius: 999px; background: #363636; color: #fff; text-decoration: none; font-size: .94rem; font-weight: 500; transition: background-color .2s ease; }
-    .links .btn:hover { background: #4a4a4a; }
+    .author-notes { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+    .author-notes a { text-decoration: none; }
+    .author-notes a:hover { text-decoration: underline; }
+    .links { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 24px auto 0; }
+    .links .btn { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 44px; padding: 8px 18px; border-radius: 999px; background: var(--ink); color: #fff; text-decoration: none; font: 500 .98rem/1.25 var(--display); transition: background-color .15s ease; }
+    .links .btn:hover { background: #354256; }
+    .links a[href^="#"] { padding-inline: 12px; background: transparent; color: var(--blue); }
+    .links a[href^="#"]:hover { background: #eff5fc; }
+    .links a[href="#videos"] { margin-left: 12px; }
     :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
     .icon { width: 1em; height: 1em; fill: currentColor; flex: none; }
-    .links .icon { margin-right: 8px; font-size: 1.15em; }
+    .links .icon { margin-right: 8px; }
 
-    .section { padding: 42px 0; }
-    .toc + .section { padding-top: 0; }
-    .toc + .section .fig-card { margin-top: clamp(16px, 2vw, 28px); }
-    .section.alt { background: #fff; border-top: 1px solid #eef0f3; border-bottom: 1px solid #eef0f3; }
-    h2 { position: relative; margin: 0 0 20px; padding-bottom: 10px; font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.45rem; }
-    h2::after { content: ""; position: absolute; left: 0; bottom: 0; width: 44px; height: 3px; border-radius: 2px; background: #2b6cb0; }
-    h3 { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.15rem; color: #374151; margin: 34px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
-    p { margin: 0; text-align: justify; }
+    .section > .container { padding-block: clamp(34px, 4vw, 56px); }
+    .section + .section > .container { border-top: 1px solid var(--line); }
+    .teaser { padding-bottom: 38px; }
+    .teaser .fig-card { margin-top: 0; }
+    h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+    h2 { text-align: center; margin: 0 0 22px; font-size: clamp(1.6rem, 2.6vw, 2rem); letter-spacing: -.025em; }
+    h3 { margin: 38px 0 16px; font-size: 1.3rem; letter-spacing: -.015em; }
+    h2 + h3 { margin-top: 28px; }
+    p { margin: 0; text-wrap: pretty; }
     img { width: 100%; height: auto; display: block; border: 0; }
-    .text { font-size: .98rem; line-height: 1.72; margin: 14px 0 0; }
-    .lead { font-size: 1.08rem; color: #374151; }
+    .text { max-width: var(--measure); margin: 16px auto 0; font-size: 1.02rem; line-height: 1.75; color: #303b4b; }
 
-    .fig-card, .table-card, .panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px 12px; margin: 18px 0 8px; box-shadow: 0 1px 3px rgba(27,39,60,.06); }
-    .fig-card img { margin: 0; border-radius: 6px; }
+    .fig-card, .table-card, .panel { margin-top: 28px; }
+    .fig-card + .text, .table-card + .text, .panel + .text { margin-top: 28px; }
     .fig-card.narrow { max-width: 600px; margin-left: auto; margin-right: auto; }
-    .cap { font-size: .86em; color: var(--muted); margin: 10px 0 2px; line-height: 1.55; }
-    .fig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+    .cap, .table-note, .video-caption { font-size: .9rem; color: var(--muted); margin: 12px auto 0; line-height: 1.65; }
+    .cap { max-width: var(--measure); }
+    .cap b, .video-caption b { color: var(--ink); }
+    .teaser .cap { display: grid; grid-template-columns: auto 1fr; gap: 8px 10px; margin-top: 20px; }
+    .teaser .cap dt { color: var(--blue); font-weight: 600; }
+    .teaser .cap dd { margin: 0; text-wrap: pretty; }
+    .fig-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 32px; }
 
-    .tldr { text-wrap: balance; margin: 24px auto 0; max-width: 860px; font-size: 1.15rem; text-align: center; color: var(--navy); font-weight: 700; }
+    .tldr { text-wrap: balance; margin: 24px auto 0; font: 500 1.15rem/1.5 var(--display); text-align: center; color: var(--ink); }
     .tldr span { color: var(--cr); }
 
-    .toc { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--line); }
+    .toc { position: sticky; top: 0; z-index: 20; background: #fff; border-block: 1px solid var(--line); }
     .toc .wide { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
     .toc a:first-child { margin-left: auto; }
     .toc a:last-child { margin-right: auto; }
@@ -98,21 +112,21 @@
     .toc a { flex: none; padding: 11px 12px 9px; border-bottom: 2px solid transparent; color: #4b5563; font-size: .9rem; font-weight: 500; text-decoration: none; }
     .toc a:hover { color: var(--blue); }
     .toc a.on { color: var(--blue); border-bottom-color: var(--blue); }
-    section[id], #demo { scroll-margin-top: 60px; }
+    section[id] { scroll-margin-top: 46px; }
+    #demo { scroll-margin-top: 60px; }
     .zoom { display: block; cursor: zoom-in; }
 
-    .hl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
-    .hl-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: #fbfcfd; }
-    .hl-card .n { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.55rem; font-weight: 700; line-height: 1.2; color: var(--cr); white-space: nowrap; }
+    .hl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 20px; }
+    .hl-card .n { font: 600 1.7rem/1.2 var(--display); color: var(--ink); white-space: nowrap; }
     .hl-card .n small { font-size: .95rem; color: var(--muted); font-weight: 500; }
-    .hl-card b { display: block; margin: 4px 0 6px; font-size: .92rem; color: var(--navy); }
-    .hl-card p { font-size: .87rem; line-height: 1.55; color: var(--muted); text-align: left; }
+    .hl-card b { display: block; margin: 6px 0; font-size: .93rem; font-weight: 600; }
+    .hl-card p { font-size: .9rem; line-height: 1.6; color: var(--muted); }
 
     /* ---------- real-robot race ---------- */
     .race { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     .lane { position: relative; border-radius: 10px; overflow: hidden; background: #111; aspect-ratio: 492 / 470; }
     .lane video { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .tag { position: absolute; left: 10px; top: 10px; padding: 5px 12px; border-radius: 8px; color: #fff; font-weight: 700; font-size: 1.02rem; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+    .tag { position: absolute; left: 10px; top: 10px; padding: 5px 12px; border-radius: 6px; color: #fff; font-weight: 600; font-size: 1rem; }
     .tag.rtc { background: var(--restart); } .tag.cr { background: var(--cr); }
     .clock { position: absolute; right: 10px; top: 10px; padding: 4px 10px; border-radius: 8px; background: rgba(17,24,39,.72); color: #fff; font-variant-numeric: tabular-nums; font-size: 1rem; }
     .cubes { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: rgba(17,24,39,.72); color: #fff; font-size: .9rem; }
@@ -124,26 +138,25 @@
     .done.show { display: block; }
     .lane .cubes + .done { bottom: 56px; }
     .controls { display: flex; align-items: center; gap: 10px; margin: 14px 0 6px; flex-wrap: wrap; }
-    .ctl { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; gap: 7px; padding: 6px 14px; border: 1px solid #d1d5db; border-radius: 999px; background: #fff; color: #374151; font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; }
-    .ctl:hover { background: #f3f4f6; }
+    .ctl { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; gap: 7px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: 500 .96rem/1.4 var(--display); cursor: pointer; }
+    .ctl:hover { background: var(--paper); border-color: #c3ccd7; }
     #copy, #play { min-width: 108px; }
-    .ctl.active { background: #1f2937; color: #fff; border-color: #1f2937; }
+    .ctl.active { background: var(--ink); color: #fff; border-color: var(--ink); }
     .spacer { flex: 1; }
     #timeline { width: 100%; height: 118px; display: block; cursor: pointer; user-select: none; touch-action: none; }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
-    .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fbfcfd; }
-    .stat .v { font-family: "Google Sans", "Noto Sans", sans-serif; font-size: 1.15rem; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin: 22px 0 36px; }
+    .stat .v { font: 600 1.25rem/1.5 var(--display); font-variant-numeric: tabular-nums; }
     .stat .v .cr { color: var(--cr); } .stat .v .rtc { color: var(--restart); }
     .stat .k { font-size: .86rem; color: var(--muted); margin-top: 2px; line-height: 1.45; }
 
     /* ---------- interactive explainer ---------- */
-    .explainer { display: grid; grid-template-columns: 250px 1fr; gap: 22px; align-items: start; }
+    .explainer { display: grid; grid-template-columns: 250px 1fr; gap: 36px; align-items: start; }
     .explainer > div { min-width: 0; }
     .knobs label { display: block; font-weight: 600; font-size: .95rem; margin: 6px 0 2px; color: #374151; }
     .knobs .val { float: right; font-variant-numeric: tabular-nums; color: var(--navy); }
     .knobs input[type=range] { width: 100%; margin: 0; min-height: 28px; accent-color: var(--navy); }
     .knobs .hint { font-size: .82rem; color: var(--muted); margin: 0 0 12px; line-height: 1.45; text-align: left; }
-    .readout { margin-top: 10px; padding: 12px 14px; border-radius: 10px; background: #f6f8fb; border: 1px solid var(--line); font-size: .92rem; line-height: 1.55; }
+    .readout { margin-top: 16px; padding: 12px 14px; border-radius: 8px; background: var(--paper); font-size: .92rem; line-height: 1.55; }
     .readout b { font-variant-numeric: tabular-nums; }
     .readout .r { color: var(--restart); } .readout .c { color: var(--cr); }
     #plot { width: 100%; height: 300px; display: block; }
@@ -157,7 +170,9 @@
     .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
 
     /* ---------- result charts ---------- */
-    .tabs { display: inline-flex; gap: 6px; margin: 4px 0 12px; flex-wrap: wrap; }
+    .tabs { display: flex; justify-content: center; gap: 4px; margin: 0 auto 20px; flex-wrap: wrap; }
+    .tabs .ctl { border-color: transparent; color: var(--muted); }
+    .tabs .ctl.active { color: var(--blue); background: #eaf2fc; }
     #aloha text, #timeline text { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
     .sum-chart .row { display: grid; grid-template-columns: 170px 1fr 52px; gap: 10px; align-items: center; margin: 6px 0; font-size: .93rem; }
     .sum-chart .row .nm.ours { font-weight: 700; color: var(--cr); }
@@ -165,69 +180,79 @@
     .sum-chart .fill { height: 100%; border-radius: 5px; background: #a9b6c6; }
     .sum-chart .fill.fixed { background: #8fb3d6; } .sum-chart .fill.ours { background: var(--cr); }
     .sum-chart .val { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
-    .sum-chart .grp { font-size: .8rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 12px 0 2px; }
+    .sum-chart .grp { font-size: .9rem; color: var(--muted); font-weight: 600; margin: 16px 0 4px; }
     #aloha { width: 100%; height: 300px; display: block; }
 
-    .video-grid { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 8px; }
-    .video-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 3px rgba(27,39,60,.06); }
-    .video-card video { width: 100%; height: auto; display: block; background: #fafafc; }
-    .video-caption { padding: 14px 16px; text-align: center; font-size: .95rem; color: #4b5563; border-top: 1px solid #f3f4f6; }
+    .video-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 28px; }
+    .video-card video { width: 100%; height: auto; display: block; background: var(--paper); border-radius: 6px; }
+    .video-caption { text-align: center; text-wrap: balance; }
 
-    .table-card { overflow-x: auto; padding: 16px 18px 10px; }
+    .table-card { overflow-x: auto; }
     .results-table { width: 100%; min-width: 760px; border-collapse: collapse; font-size: .9em; font-variant-numeric: tabular-nums; }
     .results-table caption { text-align: left; font-weight: 600; margin-bottom: .5em; color: #2d3748; }
-    .results-table th, .results-table td { padding: 5px 7px; text-align: right; border-bottom: 1px solid #e9edf2; white-space: nowrap; }
+    .results-table th, .results-table td { padding: 8px 7px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .results-table th { font-weight: 600; }
     .results-table th:first-child, .results-table td:first-child { text-align: left; }
-    .results-table thead tr:first-child th { border-top: 2px solid #4a5568; }
-    .results-table thead tr:last-child th { border-bottom: 1.5px solid #4a5568; }
-    .results-table thead th { background: #f2f4f6; }
+    .results-table thead tr:first-child th { border-top: 1px solid var(--ink); }
+    .results-table thead tr:last-child th { border-bottom: 1px solid var(--ink); }
+    .results-table thead th { background: var(--paper); }
     .results-table thead th.pol { text-align: center; color: var(--navy); border-bottom: 1px solid #cbd5e0; }
     .results-table td.sep, .results-table th.sep { border-left: 1px solid #cbd5e0; }
-    .results-table tbody tr:last-child td { border-bottom: 2px solid #4a5568; }
-    .results-table tr.group td { background: #f2f4f6; font-style: italic; color: #444; text-align: left; }
-    .results-table tr.full td { background: #fbe9df; font-weight: 700; }
-    .results-table td.na { text-align: center; color: #9ca3af; font-style: italic; }
+    .results-table tbody tr:last-child td { border-bottom: 1px solid var(--ink); }
+    .results-table tr.group td { background: var(--paper); font-weight: 500; color: var(--muted); text-align: left; }
+    .results-table tr.full td { background: #fff3eb; font-weight: 600; }
+    .results-table td.na { text-align: center; color: var(--muted); font-style: italic; }
     .results-table .ci { color: #6b7280; font-size: .88em; font-weight: 400; }
     .results-table.small { min-width: 520px; }
     .results-table.rules th, .results-table.rules td { text-align: left; white-space: normal; }
     .hat { position: relative; font-style: italic; }
     .hat::before { content: "\02C6"; position: absolute; left: 0; right: 0; top: -.3em; text-align: center; font-style: normal; }
-    .table-note { font-size: .82em; color: #6b7280; margin: 8px 0 2px; }
+    .table-note { font-size: .86rem; }
 
     .bibtex-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
     .bibtex-header h2 { margin: 0; }
-    pre { margin: 0; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; overflow-x: auto; box-shadow: 0 1px 3px rgba(27,39,60,.06); }
-    code { font-family: "Courier New", monospace; font-size: .88rem; }
-    .footer { border-top: 1px solid #e5e7eb; padding: 20px 0 30px; color: #6b7280; font-size: .9rem; }
+    pre { margin: 0; padding: clamp(14px, 2vw, 24px); border-radius: 8px; background: var(--paper); overflow-x: auto; }
+    code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: .85rem; }
+    .footer { border-top: 1px solid var(--line); padding: 32px 0; color: var(--muted); font-size: .85rem; }
 
     @media (max-width: 820px) {
       .fig-grid, .race, .explainer, .stats { grid-template-columns: minmax(0, 1fr); }
       .hl { grid-template-columns: 1fr 1fr; }
       .toc .wide { width: 100%; }
       .labs { gap: 14px; }
-      p { text-align: left; }
-      .bibtex-header { flex-direction: column; align-items: flex-start; }
+      .explainer { gap: 20px; }
       .sum-chart .row { grid-template-columns: 120px 1fr 44px; }
       .bar-row { grid-template-columns: 112px 1fr 88px; }
       .results-table.rules { min-width: 0; font-size: .84em; }
       .results-table.rules th, .results-table.rules td { padding: 5px 4px; }
     }
-    @media (max-width: 720px) {
+    @media (max-width: 760px) {
       .title { font-size: clamp(1.25rem, 6vw, 1.5rem); }
-      .links { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 370px; gap: 8px; }
-      .links .btn { padding: 6px; font-size: .88rem; }
+      .topbar .wide { width: calc(100% - 12px); }
+      .hero { padding-block: 24px 20px; }
+      .banner { margin-bottom: 18px; }
+      .links { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 356px; gap: 4px 8px; margin-top: 20px; }
+      .links .btn, .links a[href^="#"] { padding: 6px; margin: 0; font-size: .94rem; }
       .links .icon { margin-right: 6px; }
-      .author-names { font-size: 1rem; text-wrap: balance; }
+      .authors-container { margin-top: 16px; }
+      .author-names { font-size: 1rem; }
+      .author { margin: 0 5px; }
       .author-affiliations { font-size: .86rem; }
-      .author-affiliations span { display: block; margin: 4px 0; }
-      .section { padding: 28px 0; }
-      .fig-card, .table-card, .panel { padding: 12px; }
+      .author-affiliations span { display: block; margin: 3px 0; }
+      .text { font-size: 1rem; line-height: 1.68; }
+      .cap, .video-caption { font-size: .87rem; }
+      .tldr { font-size: 1.04rem; }
+      .fig-card, .table-card, .panel { margin-top: 22px; }
+      .tabs .ctl { font-size: .9rem; padding-inline: 10px; }
       .tag, .clock, .done { font-size: .8rem; padding: 4px 7px; }
       .controls { gap: 6px; }
       .controls .ctl { padding: 5px 9px; min-width: 44px; }
       .controls #play { min-width: 88px; }
     }
     @media (max-width: 380px) {
+      .author-names { font-size: .92rem; }
+      .author { margin-inline: 2px; }
+      .author-names sup { margin-inline: 1px; }
       .tag { max-width: 58%; }
       .links .btn { font-size: .82rem; }
       .controls .spacer { display: none; }
@@ -253,10 +278,8 @@
 
   <section class="hero">
     <div class="container center">
-      <div class="hero-brands">
-        <img class="banner" src="static/img/banner.png" width="2073" height="255" alt="ChunkResume">
-      </div>
-      <h1 class="title"><span class="title-highlight">Resume, Don't Restart</span>: Replanning without <span>Progress Regression</span> in <span>Action-Chunked</span> Robot Policies</h1>
+      <img class="banner" src="static/img/banner.png" width="2073" height="255" alt="ChunkResume">
+      <h1 class="title"><span>Resume, Don't Restart</span>: Replanning without <span>Progress Regression</span> in <span>Action-Chunked</span> Robot Policies</h1>
       <div class="authors-container center">
         <div class="author-names">
           <span class="author">Weijue Bu<sup>1,2</sup></span>
@@ -283,24 +306,34 @@
     </div>
   </section>
 
+  <section class="teaser">
+    <div class="wide">
+      <div class="fig-card">
+        <a class="zoom" href="static/img/teaser.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img fetchpriority="high" src="static/img/teaser.webp?v=1222" width="2400" height="1484" alt="Teaser: ACT on transfer_gate with a short and a long execution horizon from the same start, a schematic of progress regression, and pooled success"></a>
+        <dl class="cap">
+          <dt>(a)</dt>
+          <dd>ACT on <i>transfer_gate</i>, started twice from the same initial state. The short execution horizon <i>s</i>&nbsp;=&nbsp;10 executes 10 actions of each chunk before the next query, and the long execution horizon <i>s</i>&nbsp;=&nbsp;100 executes 100. The short horizon completes the task only at control step 626, after the step limit of 523, whereas the long horizon completes it at control step 455.</dd>
+          <dt>(b)</dt>
+          <dd>Each row is one chunk, and each square is one action. At each switch, the observed state lags a few control steps behind the commanded state. Since the policy replans from this observed state, a new chunk that restarts at its first action repeats previously commanded actions at every switch, which we call <b>progress regression</b>. ChunkResume skips the repeated actions and resumes the new chunk at the action that matches the current command.</dd>
+          <dt>(c)</dt>
+          <dd>Success rate pooled over ACT and π<sub>0.5</sub> (five tasks, 250 episodes per policy and method).</dd>
+        </dl>
+      </div>
+      <p class="tldr">Replanning is not free, even at zero inference latency. <span>Resume</span> the new chunk, don't restart it.</p>
+    </div>
+  </section>
+
   <nav class="toc" aria-label="Sections"><div class="wide">
     <a href="#abstract">Abstract</a><a href="#explainer">Progress Regression</a><a href="#method">Method</a><a href="#simulation">Simulation</a><a href="#videos">Videos</a><a href="#real">Real Robot</a><a href="#more">More Results</a><a href="#insight">Insights</a><a href="#bibtex">BibTeX</a>
   </div></nav>
 
-  <section class="section">
-    <div class="wide">
-      <div class="fig-card">
-        <a class="zoom" href="static/img/teaser.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img fetchpriority="high" src="static/img/teaser.webp?v=1222" width="2400" height="1484" alt="Teaser: ACT on transfer_gate with a short and a long execution horizon from the same start, a schematic of progress regression, and pooled success"></a>
-        <p class="cap">(a) ACT on <i>transfer_gate</i>, started twice from the same initial state. The short execution horizon <i>s</i>&nbsp;=&nbsp;10 executes 10 actions of each chunk before the next query, and the long execution horizon <i>s</i>&nbsp;=&nbsp;100 executes 100. The short horizon completes the task only at control step 626, after the step limit of 523, whereas the long horizon completes it at control step 455. (b) Each row is one chunk, and each square is one action. At each switch, the observed state lags a few control steps behind the commanded state. Since the policy replans from this observed state, a new chunk that restarts at its first action repeats previously commanded actions at every switch, which we call <b>progress regression</b>. ChunkResume skips the repeated actions and resumes the new chunk at the action that matches the current command. (c) Success rate pooled over ACT and π<sub>0.5</sub> (five tasks, 250 episodes per policy and method).</p>
-      </div>
-      <p class="tldr hand">Replanning is not free, even at zero inference latency. <span>Resume</span> the new chunk, don't restart it.</p>
-    </div>
-  </section>
-
-  <section class="section alt" id="abstract">
+  <section class="section" id="abstract">
     <div class="container">
       <h2>Abstract</h2>
-      <p class="text">Action chunking has become a prevalent paradigm for deploying learned visuomotor policies, in which robots execute a sequence of predicted actions before replanning from new observations. We identify a phenomenon called <b>progress regression</b>, where robots repeatedly execute previously commanded actions at every switch to a new chunk. Due to the physical dynamics of robotic actuators, the observed robot state lags behind the commanded state, and replanning from this lagging observation can therefore generate actions corresponding to a previous and obsolete state. Progress regression persists even for an ideal policy with zero inference latency, and is exacerbated by the inference latency of practical policies. Consequently, short-horizon replanning, intended to improve responsiveness, can paradoxically compromise execution efficiency and task success rates, and the existing methods that reduce inference latency or adapt execution horizons leave progress regression largely unaddressed. To overcome this, we propose <b>ChunkResume</b>, a training-free execution strategy that preserves task progress at chunk transitions. Rather than <i>restarting</i> each newly predicted action chunk, ChunkResume estimates the temporal alignment between the current chunk and the next one and <i>resumes</i> the new chunk at the action that matches the current command, thereby avoiding execution of previously commanded actions. Across seven simulated bimanual tasks from two benchmarks, ChunkResume improves short-horizon replanning with ACT, π<sub>0</sub> and π<sub>0.5</sub>, and on five of them it queries the policy as often as short horizons, runs nearly as fast as long horizons and achieves the highest total success among applicable fixed-horizon and adaptive execution baselines. Real-world experiments with π<sub>0.5</sub> under real-time chunking show that ChunkResume substantially mitigates progress regression and reduces task completion time.</p>
+      <p class="text">Action chunking has become a prevalent paradigm for deploying learned visuomotor policies, in which robots execute a sequence of predicted actions before replanning from new observations. We identify a phenomenon called <b>progress regression</b>, where robots repeatedly execute previously commanded actions at every switch to a new chunk. Due to the physical dynamics of robotic actuators, the observed robot state lags behind the commanded state, and replanning from this lagging observation can therefore generate actions corresponding to a previous and obsolete state.</p>
+      <p class="text">Progress regression persists even for an ideal policy with zero inference latency, and is exacerbated by the inference latency of practical policies. Consequently, short-horizon replanning, intended to improve responsiveness, can paradoxically compromise execution efficiency and task success rates, and the existing methods that reduce inference latency or adapt execution horizons leave progress regression largely unaddressed.</p>
+      <p class="text">To overcome this, we propose <b>ChunkResume</b>, a training-free execution strategy that preserves task progress at chunk transitions. Rather than <i>restarting</i> each newly predicted action chunk, ChunkResume estimates the temporal alignment between the current chunk and the next one and <i>resumes</i> the new chunk at the action that matches the current command, thereby avoiding execution of previously commanded actions.</p>
+      <p class="text">Across seven simulated bimanual tasks from two benchmarks, ChunkResume improves short-horizon replanning with ACT, π<sub>0</sub> and π<sub>0.5</sub>, and on five of them it queries the policy as often as short horizons, runs nearly as fast as long horizons and achieves the highest total success among applicable fixed-horizon and adaptive execution baselines. Real-world experiments with π<sub>0.5</sub> under real-time chunking show that ChunkResume substantially mitigates progress regression and reduces task completion time.</p>
       <h3>Highlights</h3>
       <div class="hl">
         <div class="hl-card"><div class="n">88%</div><b>of switches start behind</b><p>With ACT replanning every 10 steps, the new chunk usually starts behind the current chunk, by a median of four steps, even at zero inference latency.</p></div>
@@ -351,7 +384,7 @@
     </div>
   </section>
 
-  <section class="section alt" id="method">
+  <section class="section" id="method">
     <div class="container">
       <h2>Method</h2>
       <div class="fig-card">
@@ -422,11 +455,11 @@
     </div>
   </section>
 
-  <section class="section alt" id="videos">
+  <section class="section" id="videos">
     <div class="container">
       <h2>Simulation Rollouts</h2>
       <p class="text">Each clip runs one test seed with each executor from the same initial state, at twice real time. A panel that does not finish is cut at the step limit of the benchmark.</p>
-      <div class="video-grid" style="margin-top:20px">
+      <div class="video-grid">
         <div class="video-card">
           <video controls loop muted playsinline preload="none" width="1600" height="422" poster="static/video/transfer_gate.jpg"><source src="static/video/transfer_gate.mp4" type="video/mp4"></video>
           <p class="video-caption"><b>transfer_gate</b> (ACT): the short and the long horizon do not place the box within 523 steps. ChunkResume places it after 458 steps.</p>
@@ -508,7 +541,7 @@
     </div>
   </section>
 
-  <section class="section alt" id="more">
+  <section class="section" id="more">
     <div class="container">
       <h2>More Results</h2>
       <h3>ALOHA with released checkpoints</h3>
@@ -584,7 +617,7 @@
     </div>
   </section>
 
-  <section class="section alt" id="bibtex">
+  <section class="section" id="bibtex">
     <div class="container">
       <div class="bibtex-header">
         <h2>BibTeX</h2>
