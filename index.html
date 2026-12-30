@@ -120,7 +120,6 @@
       .toc a.on { text-decoration: none; font-weight: 600; }
     }
     #demo { scroll-margin-top: 60px; }
-    .zoom { display: block; cursor: zoom-in; }
 
     /* ---------- real-robot race ---------- */
     .race { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
@@ -314,7 +313,7 @@
   <section class="teaser">
     <div class="wide">
       <div class="fig-card">
-        <a class="zoom" href="static/img/teaser.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img fetchpriority="high" src="static/img/teaser.webp?v=1222" width="2400" height="1484" alt="Teaser: ACT on transfer_gate with a short and a long execution horizon from the same start, a schematic of progress regression, and pooled success"></a>
+        <img fetchpriority="high" src="static/img/teaser.webp?v=1222" width="2400" height="1484" alt="Teaser: ACT on transfer_gate with a short and a long execution horizon from the same start, a schematic of progress regression, and pooled success">
         <dl class="cap">
           <dt>(a)</dt>
           <dd>ACT on <i>transfer_gate</i>, started twice from the same initial state. The short execution horizon <i>s</i>&nbsp;=&nbsp;10 executes 10 actions of each chunk before the next query, and the long execution horizon <i>s</i>&nbsp;=&nbsp;100 executes 100. The short horizon completes the task only at control step 626, after the step limit of 523, whereas the long horizon completes it at control step 455.</dd>
@@ -347,7 +346,7 @@
       <p class="text">We ran ACT on DuoBench placement tasks with zero inference latency and replanned every 10 control steps. In 88% of the 3,165 switches, the new chunk started behind the current one. The median lag was four control steps.</p>
       <p class="text">A position actuator pulls each joint toward its commanded position like a spring and resists its velocity like a damper. A joint that sits at its command receives no driving torque, so a moving joint stays behind its command. When the command moves steadily, the observed state repeats the commanded state ℓ control steps later. The policy sees only the observed state, so each new chunk starts behind the current command.</p>
       <div class="fig-card">
-        <a class="zoom" href="static/img/joint_lag.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/joint_lag.webp?v=1222" width="2400" height="1484" alt="Tracking lag of a position actuator"></a>
+        <img loading="lazy" src="static/img/joint_lag.webp?v=1222" width="2400" height="1484" alt="Tracking lag of a position actuator">
         <p class="cap">Tracking lag of a position actuator. Left: the actuator pulls the joint toward the commanded position (dashed), and the joint stays behind it at the observed position (solid). Right: when the command moves steadily, the observed state repeats the commanded state ℓ control steps later.</p>
       </div>
       <p class="text">A toy version of the mechanism. The arm follows its command with a constant lag of ℓ steps, and the task needs 120 steps of motion. At every query, a restart sends the new chunk from where the arm is, so the command jumps back by ℓ. ChunkResume resumes at the action that matches the current command. Move the sliders to see when replanning becomes expensive.</p>
@@ -386,7 +385,7 @@
     <div class="container">
       <h2>Method</h2>
       <div class="fig-card">
-        <a class="zoom" href="static/img/method.webp?v=1229b" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/method.webp?v=1229b" width="2400" height="1355" alt="ChunkResume method overview"></a>
+        <img loading="lazy" src="static/img/method.webp?v=1229b" width="2400" height="1355" alt="ChunkResume method overview">
         <p class="cap">ChunkResume at one query of ACT on <i>transfer_gate</i>. Align chunks: the new chunk matches the current chunk best at a shift of 5, so the estimated chunk lag is <span style="white-space:nowrap"><span class="hat">δ</span>&nbsp;=&nbsp;5</span>, and the distance that remains gives <i>r</i><sub>plan</sub>&nbsp;=&nbsp;8.43. Align states: the observed states match the commands from 4 control steps earlier, so the estimated tracking lag is <span style="white-space:nowrap"><span class="hat">λ</span>&nbsp;=&nbsp;4</span>, and the error that remains gives <i>r</i><sub>track</sub>&nbsp;=&nbsp;0.030&nbsp;rad. Switch: the current chunk has 60 actions left and the arm follows its commands, but <i>r</i><sub>plan</sub> exceeds <i>c</i>&nbsp;=&nbsp;6, so this plan change triggers a switch. Resume: the robot executes action 5 of the new chunk after action 39 of the current chunk. The plot at the bottom right compares resuming with restarting the same chunk.</p>
       </div>
       <p class="text">For each new chunk, ChunkResume first computes four quantities from two alignments. <b>Chunk alignment</b> compares the new chunk with the current chunk. The best shift is the <b>estimated chunk lag</b> <span class="hat">δ</span>, which tells how many actions the new chunk repeats, and the plan residual <i>r</i><sub>plan</sub> is the distance that remains after this shift, measured in typical actions of the policy. <b>Tracking alignment</b> compares the commanded states with the observed states. The best shift is the <b>estimated tracking lag</b> <span class="hat">λ</span>, which tells by how many control steps the arm trails its commands, and the tracking residual <i>r</i><sub>track</sub> is the error that this delay does not explain.</p>
@@ -404,7 +403,7 @@
       <p class="text">All tasks and policies use the same settings, and one query takes 0.15&nbsp;ms on a laptop CPU.</p>
       <h3>How it differs from prior work</h3>
       <div class="fig-card">
-        <a class="zoom" href="static/img/routes.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/routes.webp?v=1222" width="2400" height="1014" alt="Branches of methods for executing action chunks"></a>
+        <img loading="lazy" src="static/img/routes.webp?v=1222" width="2400" height="1014" alt="Branches of methods for executing action chunks">
         <p class="cap">Branches of methods for executing action chunks, grouped by the level at which they act. Each square is one action, placed by its position along the task. (a) At the level of model inference, latency compensation generates the new chunk so that it continues the <i>d</i> actions that the robot executes during inference. (b) Smooth execution connects the new chunk smoothly to the current chunk, and (c) adaptive execution chooses when to switch, but both still repeat previously commanded actions at switches. (d) The observed state lags behind the commanded state, so the new chunk starts behind the current chunk, and ChunkResume resumes it at the action that matches the current command.</p>
       </div>
     </div>
@@ -447,7 +446,7 @@
         <p class="table-note">Q/ep: policy queries per episode. On ACT, the 95% paired confidence interval of the difference to ChunkResume lies above zero for every method. On ACT, ChunkTrust, AAC and TDHD are our adaptations. DVAC needs a denoising policy, and AutoHorizon reads decoder self-attention, which in this single-layer ACT does not depend on the observation.</p>
       </div>
       <div class="fig-card">
-        <a class="zoom" href="static/img/tasks.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/tasks.webp?v=1222" width="2400" height="2154" alt="Five bimanual tasks"></a>
+        <img loading="lazy" src="static/img/tasks.webp?v=1222" width="2400" height="2154" alt="Five bimanual tasks">
         <p class="cap">The five DuoBench tasks, one successful ChunkResume episode each, from the initial state to completion. Two Franka arms with joint-position actuators, published step limits.</p>
       </div>
     </div>
@@ -530,11 +529,11 @@
       </div>
       <div class="fig-grid">
         <div class="fig-card">
-          <a class="zoom" href="static/img/real_setup.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/real_setup.webp?v=1222" width="2400" height="1484" alt="Real-robot setup and the two tasks"></a>
+          <img loading="lazy" src="static/img/real_setup.webp?v=1222" width="2400" height="1484" alt="Real-robot setup and the two tasks">
           <p class="cap">Setup. A reBot B601-RS arm with a soft parallel gripper runs joint-position control at 30&nbsp;Hz. π<sub>0.5</sub> receives a top and a wrist camera, and inference takes about 180&nbsp;ms. In the turntable task the cubes turn counterclockwise. We run 30 trials per condition and task in the order ABBA.</p>
         </div>
         <div class="fig-card">
-          <a class="zoom" href="static/img/real_results.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/real_results.webp?v=1222" width="2400" height="1484" alt="Real-robot results in both tasks"></a>
+          <img loading="lazy" src="static/img/real_results.webp?v=1222" width="2400" height="1484" alt="Real-robot results in both tasks">
           <p class="cap">(a, c) Steps by which the new chunk is behind the current chunk after the switch. With RTC the regression grows while the new chunk executes, and both tasks give nearly the same curves. (b, d) In trials without a regrasp, the gap reaches 2.8&nbsp;s and 2.2&nbsp;s at the last cube.</p>
         </div>
       </div>
@@ -590,11 +589,11 @@
       <h3>Ablation and reaction to a moved target</h3>
       <div class="fig-grid">
         <div class="fig-card">
-          <a class="zoom" href="static/img/ablation.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/ablation.webp?v=1222" width="2400" height="1484" alt="Ablation"></a>
+          <img loading="lazy" src="static/img/ablation.webp?v=1222" width="2400" height="1484" alt="Ablation">
           <p class="cap">Ablation on confirmation seeds (three tasks, 300 episodes per policy and variant). On ACT, switching at every query lowers success from 118 to 91, and dropping the <i>r</i><sub>track</sub> test lowers it to 99.</p>
         </div>
         <div class="fig-card">
-          <a class="zoom" href="static/img/perturb.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/perturb.webp?v=1222" width="2400" height="1484" alt="Reaction to a moved target"></a>
+          <img loading="lazy" src="static/img/perturb.webp?v=1222" width="2400" height="1484" alt="Reaction to a moved target">
           <p class="cap">The placement mat moves by 14 or 20&nbsp;cm five steps after a restored state (62 points, ACT). ChunkResume reacts after a median of 15 steps for the 14&nbsp;cm move, against 5 for <i>s</i>&nbsp;=&nbsp;10 and 95 for <i>s</i>&nbsp;=&nbsp;100, and still passes 59 of 62 points.</p>
         </div>
       </div>
@@ -607,11 +606,11 @@
       <p class="text">From restored placement states, replanning every 20 steps passes 39 of 139 points within the step limit, against 78 for <i>s</i>&nbsp;=&nbsp;100. With 300 extra steps the counts become 131 and 134, so 92% of the gap disappears. Short horizons therefore lose mainly time. Changing the actuator gains then shows that the regression follows the tracking lag.</p>
       <div class="fig-grid">
         <div class="fig-card">
-          <a class="zoom" href="static/img/horizon_success.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/horizon_success.webp?v=1222" width="2400" height="1484" alt="Success within the step limit and with 300 extra steps"></a>
+          <img loading="lazy" src="static/img/horizon_success.webp?v=1222" width="2400" height="1484" alt="Success within the step limit and with 300 extra steps">
           <p class="cap">Extra time helps shorter horizons more than the longest one and changes the ranking on <i>transfer_gate</i>. Filled: within the benchmark limit. Hollow: with 300 extra steps. 100 full episodes per task and horizon.</p>
         </div>
         <div class="fig-card">
-          <a class="zoom" href="static/img/gain.webp?v=1222" target="_blank" rel="noopener" title="Open full size"><img loading="lazy" src="static/img/gain.webp?v=1222" width="2400" height="1484" alt="Regression against tracking lag"></a>
+          <img loading="lazy" src="static/img/gain.webp?v=1222" width="2400" height="1484" alt="Regression against tracking lag">
           <p class="cap">(a) The regression per switch against the tracking lag when the actuator gains change. Doubling stiffness and damping together keeps the lag of the default and also its regression. (b) A fixed resume index of 3, matched to the default lag, is slower than chunk alignment when the lag grows.</p>
         </div>
       </div>
