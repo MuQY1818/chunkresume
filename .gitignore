@@ -3,6 +3,8 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 results/
+results-asynchronous/
+results-restored/
 build/
 dist/
 .DS_Store

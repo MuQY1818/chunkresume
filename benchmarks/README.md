@@ -1,7 +1,7 @@
 # Benchmarks
 
-This directory reproduces the synchronous simulation experiments of the paper: five bimanual
-DuoBench tasks (ACT and π0.5) and two ALOHA tasks (ACT and π0). The method
+This directory covers five bimanual DuoBench tasks (ACT and π0.5), two ALOHA
+tasks (ACT and π0) and offline alignment for the real-robot experiments. The method
 itself is the `chunkresume` package; everything here is evaluation code. The
 directory is not installed with the package, so run every command below from the
 root of the source tree.
@@ -17,6 +17,9 @@ root of the source tree.
 | `baselines/` | the six adaptive-horizon methods of the main comparison table |
 | `run.py` | run one method on one task |
 | `summarize.py` | success counts, queries per episode and paired intervals |
+| [`asynchronous/`](asynchronous) | DuoBench with fixed inference latency, including RTC |
+| [`restored/`](restored) | ACT replay, time model, switch lag, actuator gains and mat perturbations |
+| [`real_robot/`](real_robot) | offline history-based RTC alignment |
 
 ## Setup
 
@@ -176,9 +179,12 @@ paper settings of `chunkresume` (see `methods.py`).
 | Without the r_track test | `chunkresume::epsilon=none` |
 | Fixed resume index | `chunkresume::fixed_index=4` (ACT), `chunkresume::fixed_index=5` (π0.5) |
 
-## Not covered here
+## Additional experiments
 
-The restored-state experiments, the changed actuator gains and scene perturbations,
-asynchronous inference with RTC and the real-robot runs need code outside this
-package (simulator state saving, gain overrides, an asynchronous inference server
-and the robot driver). They are not part of this release.
+The [asynchronous runner](asynchronous) and [restored-state runner](restored)
+use the DuoBench setup above. Run `python -m benchmarks.asynchronous --help`
+or `python -m benchmarks.restored --help` for their command-line options.
+The latter regenerates evaluation points from seeds you supply. Its `score`
+command needs only NumPy. [Real-robot alignment](real_robot) runs offline
+without a robot driver. The linked guides include synthetic checks; these
+checks do not verify the paper's end-to-end results.

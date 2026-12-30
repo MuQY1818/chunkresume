@@ -186,7 +186,7 @@ The first command downloads the paper checkpoint, runs test seed 2200 and append
 - The policy outputs **absolute joint-position targets** that position-controlled joints follow with a lag. Relative or delta actions (for example the end-effector deltas of LIBERO), velocity and torque commands are not supported.
 - Chunks are longer than the execution horizon. ChunkResume searches regressions up to `J = 15` steps, so chunks of at least `s + J` actions leave room to resume; with shorter chunks it switches more often because the current chunk runs out.
 - The measured joint positions are available at every control step.
-- Inference is synchronous in this package. The paper also combines ChunkResume with real-time chunking under asynchronous inference; that implementation is not part of this release.
+- The package assumes synchronous inference. The [asynchronous benchmark](benchmarks/asynchronous) emulates fixed inference delays and includes real-time chunking (RTC) for π0.5.
 
 ## How it works
 
@@ -296,7 +296,13 @@ python -m benchmarks.summarize results/
 
 `--device` (`auto`, `cuda[:i]`, `musa[:i]`, `cpu`) applies to ACT and π0.5, and each JSONL row records the resolved device. π0 runs in [OpenPI](https://github.com/Physical-Intelligence/openpi) on JAX and does not accept `--device`.
 
-The six prior methods are ported in [`benchmarks/baselines`](benchmarks/baselines), and the tests check each port, and ChunkResume itself, step by step against the implementation behind the paper. The restored-state experiments, the changed actuator gains, asynchronous inference and the real-robot runs are not part of this release.
+The tests compare ChunkResume and the [six baseline ports](benchmarks/baselines) step by step with the implementations used in the paper. Three additional directories cover:
+
+- [Asynchronous DuoBench](benchmarks/asynchronous): ACT and π0.5 with delays of three or six control steps, including RTC and ChunkResume + RTC on π0.5.
+- [Restored states](benchmarks/restored): replay from matched ACT states, measure switch lag and completion time, change actuator gains and move the placement mat.
+- [Real-robot alignment](benchmarks/real_robot): estimate the RTC shift offline from recent action chunks.
+
+The additional tests use synthetic inputs. The original state cohorts, trial records and robot control stack are not included.
 
 ## Repository layout
 
@@ -308,6 +314,9 @@ chunkresume/        the method (numpy only)
   calibrate.py      motion unit u
   lerobot.py        LeRobot checkpoint normalizers and the ChunkResumePolicy wrapper
 benchmarks/         DuoBench and ALOHA evaluation of the paper, with the six baselines
+  asynchronous/     fixed inference latency and RTC
+  restored/         ACT replay, interventions and paired analysis
+  real_robot/       offline RTC alignment
 examples/           a dependency-free demonstration of progress regression
 tests/              unit tests and step-by-step comparisons with the paper's implementation
 ```
