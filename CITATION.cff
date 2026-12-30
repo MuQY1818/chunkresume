@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use ChunkResume, please cite the paper below."
+title: ChunkResume
+type: software
+authors:
+  - family-names: Bu
+    given-names: Weijue
+  - family-names: Zhang
+    given-names: Jingfeng
+  - family-names: Wang
+    given-names: Jilong
+  - family-names: Lyu
+    given-names: Qiheng
+  - family-names: Ma
+    given-names: Xingjun
+repository-code: https://github.com/MuQY1818/chunkresume
+url: https://muqy1818.github.io/chunkresume/
+license: Apache-2.0
+preferred-citation:
+  type: article
+  title: "Resume, Don't Restart: Replanning without Progress Regression in Action-Chunked Robot Policies"
+  authors:
+    - family-names: Bu
+      given-names: Weijue
+    - family-names: Zhang
+      given-names: Jingfeng
+    - family-names: Wang
+      given-names: Jilong
+    - family-names: Lyu
+      given-names: Qiheng
+    - family-names: Ma
+      given-names: Xingjun
+  journal: "arXiv preprint arXiv:2612.46317"
+  year: 2026
+  doi: 10.48550/arXiv.2612.46317
+  url: https://arxiv.org/abs/2612.46317
